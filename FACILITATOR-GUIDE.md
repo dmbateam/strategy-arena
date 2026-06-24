@@ -26,12 +26,11 @@ You don't need to install anything. Everything runs from a web link.
 
 ---
 
-## ⏰ Wake it up 5 minutes before you start
+## Before you start
 
-The free hosting **goes to sleep after ~15 minutes of no use**. The first visit
-after it sleeps takes about 30–60 seconds to load (you'll see a spinner — that's
-normal). So a few minutes before your session, open the player link yourself once
-and wait for it to load. After that it stays awake for the whole workshop.
+The app is always on — nothing to wake up. A minute before the session, just
+open the admin and presenter links so you're ready, and share the player link
+with the room.
 
 ---
 
@@ -67,7 +66,6 @@ and wait for it to load. After that it stays awake for the whole workshop.
 
 ## If something goes wrong
 
-- **Page won't load / spinning:** it's waking from sleep — give it up to a minute.
 - **A team got stuck:** they can refresh their player link; their team is remembered.
 - **Want to start completely fresh:** click **Reset Game** in the admin panel.
 - **Need help:** ping Tom.
