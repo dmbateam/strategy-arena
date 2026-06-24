@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.tunnel-output.txt
+ngrok-output.txt
+.cursor/settings.json

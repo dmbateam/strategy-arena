@@ -1,0 +1,24 @@
+# Fly.io config for Strategy Arena
+# Single machine on purpose: game state lives in memory, so all players
+# must hit the same machine. Do not scale beyond 1.
+app = "strategy-arena"
+primary_region = "lhr"
+
+[build]
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  # Keep everyone on one machine (shared in-memory game state)
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 200
+    soft_limit = 150
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+  cpus = 1

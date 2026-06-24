@@ -1,0 +1,14 @@
+# Render blueprint for Strategy Arena.
+# In Render: New + → Blueprint → connect this repo → Apply.
+services:
+  - type: web
+    name: strategy-arena
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      # Admin password for the /admin panel. Repo is private, so this is fine here.
+      - key: ADMIN_PASSWORD
+        value: arena-pinecone-2026

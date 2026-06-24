@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strategy Arena</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #fafaf8; color: #1a1a1a;
+    font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    min-height: 100vh;
+    font-variant-numeric: tabular-nums;
+  }
+  .container { max-width: 720px; margin: 0 auto; padding: 20px 24px; }
+  .admin-container { max-width: 960px; margin: 0 auto; padding: 24px 32px; }
+
+  h1, h2, h3, h4 { text-transform: uppercase; letter-spacing: 0.15em; font-weight: 700; }
+  h1 { font-size: 1.4rem; margin-bottom: 4px; }
+  h2 { font-size: 0.85rem; color: #444; margin-bottom: 20px; font-weight: 400; }
+  h3 { font-size: 0.8rem; margin-bottom: 12px; letter-spacing: 0.12em; }
+
+  .card { border: 1px solid #1a1a1a; padding: 20px; margin-bottom: 16px; }
+
+  button, .btn {
+    background: transparent; border: 1.5px solid #1a1a1a;
+    padding: 10px 28px; font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer;
+    font-size: 0.8rem; font-weight: 500; color: #1a1a1a;
+    transition: background 0.15s, color 0.15s;
+  }
+  button:hover, .btn:hover { background: #1a1a1a; color: #fafaf8; }
+  button:disabled, .btn:disabled { opacity: 0.25; cursor: not-allowed; pointer-events: none; }
+  .btn-primary, button.primary { background: #1a1a1a; color: #fafaf8; }
+  .btn-primary:hover, button.primary:hover { background: #000; }
+  .btn-danger { border-color: #d00; color: #d00; }
+  .btn-danger:hover { background: #d00; color: #fafaf8; }
+  .btn-success { border-color: #1a1a1a; }
+  .btn-warning { border-color: #1a1a1a; }
+  .btn-small { padding: 6px 14px; font-size: 0.72rem; }
+
+  .btn-generate { font-size: 0.78rem; padding: 8px 14px; border-color: #999; color: #555; background: transparent; }
+  .btn-generate:hover { background: #eee; color: #1a1a1a; }
+  @keyframes namePop { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+  .name-pop { animation: namePop 0.3s ease; }
+
+  #lobby input {
+    background: transparent; border: 1.5px solid #1a1a1a;
+    padding: 12px 16px; font-size: 0.95rem;
+    font-family: 'IBM Plex Mono', 'Courier New', monospace;
+    color: #1a1a1a; width: 320px; margin-bottom: 12px; outline: none;
+  }
+  #lobby input:focus { border-width: 2px; }
+  #lobby input::placeholder { color: #777; }
+
+  .activity-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid #e0e0dc; }
+  .activity-row:last-child { border-bottom: none; }
+  .act-label { width: 140px; font-size: 0.88rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; flex-shrink: 0; }
+  .act-bubbles { display: flex; gap: 6px; }
+  .bubble {
+    width: 36px; height: 36px; border: 1.5px solid #1a1a1a;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 13px; font-family: 'IBM Plex Mono', monospace;
+    font-variant-numeric: tabular-nums; transition: background 0.1s, color 0.1s; user-select: none;
+  }
+  .bubble:hover { background: #e0e0dc; }
+  .bubble.selected { background: #1a1a1a; color: #fafaf8; }
+  .bubble.selected:hover { background: #333; }
+  .bubble.disabled { opacity: 0.15; pointer-events: none; }
+
+  .budget-bar-text { font-size: 0.82rem; margin: 12px 0 4px; font-weight: 500; }
+  .budget-bar-visual { height: 4px; background: #e0e0dc; margin: 4px 0 16px; position: relative; }
+  .budget-fill { height: 100%; background: #1a1a1a; transition: width 0.3s ease; }
+  .budget-fill.over { background: #d00; }
+
+  .segment-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .segment-card { border: 1.5px solid #1a1a1a; padding: 14px 12px; cursor: pointer; text-align: center; transition: background 0.15s, color 0.15s; }
+  .segment-card:hover { background: #f0f0ec; }
+  .segment-card.selected { background: #1a1a1a; color: #fafaf8; }
+  .segment-card .seg-name { font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .segment-card .seg-desc { font-size: 0.78rem; color: #444; line-height: 1.6; }
+  .segment-card.selected .seg-desc { color: #ccc; }
+
+  .status-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; margin-bottom: 16px; font-size: 0.78rem;
+    border-bottom: 1px solid #1a1a1a; text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .round-badge { font-weight: 700; }
+  .timer { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .timer.expired { color: #d00; animation: pulse-timer 1s ease-in-out infinite; }
+  @keyframes pulse-timer { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #e0e0dc; font-size: 0.82rem; }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank { width: 36px; font-weight: 700; color: #444; }
+  .lb-name { flex: 1; }
+  .lb-score { font-weight: 700; text-align: right; }
+  .lb-row.you { background: #f0f0ec; margin: 0 -8px; padding: 8px; }
+
+  .result-banner { border: 1.5px solid #1a1a1a; padding: 20px; margin-bottom: 16px; text-align: center; }
+  .result-banner .big-num { font-size: 2rem; font-weight: 700; margin: 8px 0; }
+  .result-banner .result-meta { font-size: 0.82rem; color: #444; }
+
+  .shock-banner { border: 2px solid #d00; padding: 20px; margin-bottom: 16px; animation: shake 0.5s ease-in-out; }
+  .shock-banner h3 { color: #d00; font-size: 0.85rem; }
+  .shock-banner p { font-size: 0.82rem; margin-top: 8px; line-height: 1.5; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  .waiting { text-align: center; padding: 40px; color: #444; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.1em; }
+  .waiting .dot-pulse::after { content: '...'; animation: dots 1.5s steps(3, end) infinite; }
+  @keyframes dots { 0% { content: ''; } 33% { content: '.'; } 66% { content: '..'; } 100% { content: '...'; } }
+
+  .chart-container { position: relative; height: 300px; margin: 16px 0; }
+
+  /* Admin progress bar */
+  .admin-progress {
+    display: flex; align-items: center; gap: 0; margin-bottom: 18px;
+    background: #f5f3ef; border-radius: 12px; overflow: hidden; border: 2px solid #d0ccc4;
+    font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .admin-progress .ap-step {
+    flex: 1; text-align: center; padding: 10px 6px; position: relative;
+    color: #aaa; transition: all 0.3s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    border-right: 1px solid #e0dcd6;
+  }
+  .admin-progress .ap-step:last-child { border-right: none; }
+  .admin-progress .ap-step.done { background: #d1fae5; color: #16a34a; }
+  .admin-progress .ap-step.active { background: #2563eb; color: #fff; }
+  .admin-progress .ap-step.upcoming { background: transparent; color: #bbb; }
+  .admin-progress .ap-step .ap-label { display: block; font-size: 0.65rem; opacity: 0.8; font-weight: 400; margin-top: 1px; }
+
+  .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .admin-grid .full-width { grid-column: 1 / -1; }
+  .team-pill { display: inline-block; padding: 3px 10px; font-size: 0.72rem; margin: 2px; border: 1px solid #1a1a1a; text-transform: uppercase; letter-spacing: 0.05em; }
+  .team-pill.submitted { background: #1a1a1a; color: #fafaf8; }
+
+  /* Admin game controls */
+  .admin-phase-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; margin-bottom: 12px;
+    border: 1.5px solid #1a1a1a; font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .admin-phase-bar .phase-label {
+    font-weight: 700; white-space: nowrap;
+  }
+  .admin-phase-bar .phase-timer {
+    font-weight: 700; font-variant-numeric: tabular-nums; margin-left: auto;
+  }
+  .admin-phase-bar .phase-timer.expired { color: #d00; }
+  .admin-phase-bar .phase-subs {
+    font-weight: 400; opacity: 0.7; white-space: nowrap;
+  }
+  .admin-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .admin-actions button { flex: none; }
+  .admin-actions .spacer { flex: 1; }
+  .admin-teams-live { margin-top: 8px; }
+  .admin-teams-live .atl-header {
+    font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: #444; margin-bottom: 6px; font-weight: 600;
+  }
+  .admin-team-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 0; border-bottom: 1px solid #e0e0dc;
+    font-size: 0.78rem;
+  }
+  .admin-team-row:last-child { border-bottom: none; }
+  .admin-team-row .atr-status {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    background: #ccc;
+  }
+  .admin-team-row .atr-status.done { background: #1a1a1a; }
+  .admin-team-row .atr-name { flex: 1; }
+  .admin-team-row .atr-tag {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #888; font-weight: 600;
+  }
+  .admin-team-row .atr-tag.done { color: #1a1a1a; }
+
+  .analysis-card { border: 1.5px solid #1a1a1a; padding: 20px; margin-bottom: 16px; }
+  .analysis-card h3 { margin-bottom: 12px; }
+  .analysis-section { margin-bottom: 14px; }
+  .analysis-section h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; font-weight: 700; }
+  .analysis-section p, .analysis-section li { font-size: 0.8rem; color: #444; line-height: 1.6; }
+  .analysis-section ul { padding-left: 20px; margin-top: 4px; }
+  .discussion-q { border-left: 3px solid #1a1a1a; padding: 8px 14px; margin: 8px 0; font-size: 0.8rem; font-style: italic; color: #333; line-height: 1.5; }
+
+  .insight-cards { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
+  .insight-card {
+    flex: 1 1 280px; position: relative;
+    background: #fff; border: 1.5px solid #e0e0dc; border-radius: 6px;
+    padding: 20px 20px 20px 52px; line-height: 1.65; font-size: 0.92rem; color: #1a1a1a;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .insight-card p { margin: 0; }
+  .insight-num {
+    position: absolute; left: 16px; top: 18px;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #1a1a1a; color: #fff; font-size: 0.75rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  body.workshop .insight-card {
+    border: 2px solid #222; border-radius: 14px;
+    box-shadow: 3px 3px 0 #e0e0dc; transform: rotate(var(--rot, 0deg));
+    background: #fffef9; font-family: 'Inter', sans-serif;
+  }
+  body.workshop .insight-num { background: #2563eb; }
+
+  /* Intro */
+  #intro { display: flex; align-items: center; justify-content: center; min-height: 100vh; text-align: center; }
+  .intro-inner { max-width: 480px; }
+  .intro-the { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.3em; color: #444; margin-bottom: 8px; }
+  .intro-title { font-size: clamp(60px, 10vw, 96px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; line-height: 1; }
+  .intro-rule { width: 100%; height: 1px; background: #1a1a1a; margin: 24px 0; }
+  .intro-subtitle { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.2em; color: #444; margin-bottom: 40px; }
+  .intro-begin { background: #1a1a1a; color: #fafaf8; border: none; padding: 14px 48px; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.2em; }
+  .intro-begin:hover { background: #000; color: #fafaf8; }
+
+  /* Briefing pages */
+  .briefing-page { max-width: 640px; margin: 0 auto; padding: 48px 24px; }
+  .briefing-page h1 { font-size: 1.2rem; margin-bottom: 4px; }
+  .briefing-step { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.2em; color: #555; margin-bottom: 24px; }
+  .briefing-section { margin-bottom: 28px; }
+  .briefing-section h3 { font-size: 0.8rem; margin-bottom: 10px; border-bottom: 1px solid #1a1a1a; padding-bottom: 6px; }
+  .briefing-section p { line-height: 1.7; font-size: 0.85rem; }
+  .briefing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .briefing-item { border: 1px solid #1a1a1a; padding: 10px 12px; }
+  .briefing-item .item-name { font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+  .briefing-item .item-desc { font-size: 0.82rem; color: #444; line-height: 1.5; }
+  .briefing-segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .briefing-seg { border: 1px solid #1a1a1a; padding: 12px; text-align: center; }
+  .briefing-seg .seg-title { font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+  .briefing-seg .seg-info { font-size: 0.8rem; color: #444; line-height: 1.6; }
+  .briefing-rules { list-style: none; padding: 0; margin-top: 10px; }
+  .briefing-rules li { padding: 10px 0; border-bottom: 1px solid #e0e0dc; font-size: 0.82rem; line-height: 1.6; display: flex; align-items: baseline; gap: 12px; }
+  .briefing-rules li:last-child { border-bottom: none; }
+  .briefing-rules .rule-num { font-weight: 700; font-size: 0.72rem; flex-shrink: 0; width: 20px; text-align: right; }
+  .briefing-callout { border: 1.5px solid #1a1a1a; padding: 16px; margin-top: 12px; font-size: 0.82rem; line-height: 1.6; }
+  .briefing-callout strong { font-weight: 700; }
+  .briefing-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 36px; padding-top: 20px; border-top: 1px solid #e0e0dc; }
+  .briefing-nav .step-dots { display: flex; gap: 8px; }
+  .briefing-nav .dot { width: 8px; height: 8px; border: 1.5px solid #1a1a1a; display: inline-block; }
+  .briefing-nav .dot.active { background: #1a1a1a; }
+
+  /* Collapsible toggle */
+  .collapsible-toggle { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 10px 0; margin-bottom: 8px; font-size: 0.78rem; color: #444; text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid #e0e0dc; transition: color 0.15s; }
+  .collapsible-toggle:hover { color: #1a1a1a; }
+  .collapsible-toggle .arrow { transition: transform 0.2s; font-size: 0.7rem; }
+  .collapsible-toggle.open .arrow { transform: rotate(180deg); }
+  .collapsible-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+  .collapsible-content.open { max-height: 2000px; }
+  .collapsible-content .inner { padding: 12px 0; font-size: 0.82rem; line-height: 1.7; color: #333; }
+  .collapsible-content .inner strong { color: #1a1a1a; }
+
+  .brief-segments-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .brief-seg-mini { border: 1px solid #e0e0dc; padding: 8px; font-size: 0.72rem; text-align: center; }
+  .brief-seg-mini .bsm-name { font-weight: 700; margin-bottom: 2px; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+  .brief-seg-mini .bsm-info { color: #444; }
+
+  /* Admin reference */
+  .admin-ref-section { margin-bottom: 14px; }
+  .admin-ref-section h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; margin-bottom: 6px; color: #1a1a1a; }
+  .admin-ref-section p, .admin-ref-section li { font-size: 0.78rem; line-height: 1.7; color: #444; }
+  .admin-ref-section ul { list-style: none; padding: 0; }
+  .admin-ref-section li { padding: 4px 0; border-bottom: 1px solid #f0f0ec; }
+  .admin-ref-section li:last-child { border-bottom: none; }
+  .flow-step { display: flex; gap: 12px; padding: 6px 0; border-bottom: 1px solid #f0f0ec; font-size: 0.75rem; }
+  .flow-step:last-child { border-bottom: none; }
+  .flow-step .step-num { font-weight: 700; flex-shrink: 0; width: 24px; color: #1a1a1a; }
+  .flow-step .step-text { color: #444; }
+  .flow-step .step-text strong { color: #1a1a1a; }
+
+  /* Game Over */
+  #game-over {
+    position: fixed; inset: 0; background: #fafaf8; z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; overflow-y: auto;
+  }
+  #game-over .go-inner { max-width: 600px; width: 100%; padding: 40px 24px; text-align: center; }
+  .go-title { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.3em; color: #444; margin-bottom: 4px; }
+  .go-headline { font-size: clamp(36px, 7vw, 56px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; line-height: 1.1; margin-bottom: 32px; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-bottom: 36px; }
+  .podium-slot { display: flex; flex-direction: column; align-items: center; width: 160px; }
+  .podium-name { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; word-break: break-word; }
+  .podium-revenue { font-size: 0.78rem; color: #444; margin-bottom: 8px; }
+  .podium-bar { width: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700; color: #fafaf8; }
+  .podium-slot:nth-child(1) .podium-bar { background: #888; height: 100px; }
+  .podium-slot:nth-child(2) .podium-bar { background: #1a1a1a; height: 140px; }
+  .podium-slot:nth-child(3) .podium-bar { background: #aaa; height: 80px; }
+  .podium-medal { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; }
+  .go-lb { text-align: left; margin-top: 24px; border-top: 1px solid #1a1a1a; padding-top: 16px; }
+  .go-lb h3 { margin-bottom: 12px; }
+  .go-lb-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e0e0dc; font-size: 0.82rem; }
+  .go-lb-row:last-child { border-bottom: none; }
+  .go-lb-rank { width: 36px; font-weight: 700; color: #444; }
+  .go-lb-name { flex: 1; font-weight: 500; }
+  .go-lb-score { font-weight: 700; }
+  .go-lb-row.you { background: #f0f0ec; margin: 0 -8px; padding: 10px 8px; }
+  #confetti-canvas { position: fixed; inset: 0; z-index: 1001; pointer-events: none; }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  .go-animate { animation: fadeInUp 0.6s ease-out both; }
+  .go-animate-delay-1 { animation-delay: 0.2s; }
+  .go-animate-delay-2 { animation-delay: 0.5s; }
+  .go-animate-delay-3 { animation-delay: 0.8s; }
+
+  #tv-controls { position: relative; }
+  .round-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(250, 250, 248, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    backdrop-filter: blur(2px);
+  }
+  .round-overlay-inner {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.9rem;
+    color: #444;
+    padding: 20px;
+  }
+  .round-overlay-inner .dot-pulse::after { content: '...'; animation: dots 1.5s steps(3, end) infinite; }
+
+  /* ================================================================
+     WORKSHOP THEME — playful, whiteboard-feel override for students
+     ================================================================ */
+  body.workshop {
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background: #f5f0e8;
+    background-image: radial-gradient(circle, #d5d0c8 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: #2d2d2d;
+  }
+  body.workshop .container { max-width: 740px; }
+
+  /* Typography */
+  body.workshop h1, body.workshop h2, body.workshop h3, body.workshop h4 {
+    font-family: 'Inter', system-ui, sans-serif;
+    letter-spacing: 0.04em;
+  }
+  body.workshop h3 { font-size: 0.9rem; letter-spacing: 0.06em; }
+  body.workshop p, body.workshop li, body.workshop span, body.workshop div { line-height: 1.7; }
+
+  /* Cards — sticky-note feel */
+  body.workshop .card {
+    background: #fff;
+    border: 2px solid #444;
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 #ccc5b8;
+    padding: 22px;
+  }
+  body.workshop .card:nth-child(odd) { transform: rotate(-0.3deg); }
+  body.workshop .card:nth-child(even) { transform: rotate(0.4deg); }
+
+  /* Buttons */
+  body.workshop button, body.workshop .btn {
+    font-family: 'Inter', system-ui, sans-serif;
+    border-radius: 6px;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: background 0.15s, color 0.15s, transform 0.1s;
+  }
+  body.workshop button:hover, body.workshop .btn:hover { transform: scale(1.03); }
+  body.workshop .btn-primary, body.workshop button.primary {
+    background: #2563EB; color: #fff; border-color: #2563EB;
+  }
+  body.workshop .btn-primary:hover, body.workshop button.primary:hover {
+    background: #1d4ed8; border-color: #1d4ed8; color: #fff;
+  }
+
+  /* Segment cards — color-coded when selected */
+  body.workshop .segment-card {
+    border-radius: 8px; border: 2px solid #555;
+    text-transform: none; transition: background 0.15s, color 0.15s, transform 0.1s, border-color 0.15s;
+  }
+  body.workshop .segment-card:hover { background: #faf6ef; transform: scale(1.02); }
+  body.workshop .segment-card .seg-name { text-transform: none; letter-spacing: 0.02em; font-size: 0.9rem; }
+  body.workshop .segment-card .seg-desc { color: #555; font-size: 0.82rem; }
+  body.workshop .segment-card.selected { border-width: 2.5px; }
+  body.workshop #seg-freelancers.selected { background: #4A90D9; color: #fff; border-color: #3672b5; }
+  body.workshop #seg-freelancers.selected .seg-desc { color: #d4e4f7; }
+  body.workshop #seg-enterprise.selected { background: #2ECC71; color: #fff; border-color: #25a25a; }
+  body.workshop #seg-enterprise.selected .seg-desc { color: #c8f7da; }
+  body.workshop #seg-students.selected { background: #E67E22; color: #fff; border-color: #bf6819; }
+  body.workshop #seg-students.selected .seg-desc { color: #fce0c4; }
+
+  /* Activity labels */
+  body.workshop .act-label { text-transform: none; letter-spacing: 0.02em; font-size: 0.92rem; }
+
+  /* Bubbles — round, colorful */
+  body.workshop .bubble {
+    border-radius: 50%; width: 40px; height: 40px;
+    font-family: 'Inter', system-ui, sans-serif; font-size: 14px; font-weight: 600;
+    border: 2px solid #888; transition: background 0.12s, color 0.12s, transform 0.1s;
+  }
+  body.workshop .bubble:hover { background: #e8e2d8; transform: scale(1.08); }
+  body.workshop .bubble.selected { background: #2563EB; color: #fff; border-color: #2563EB; }
+  body.workshop .bubble.selected:hover { background: #1d4ed8; }
+  body.workshop .bubble.disabled { opacity: 0.2; }
+
+  /* Budget bar — colorful gradient */
+  body.workshop .budget-bar-visual { height: 6px; border-radius: 3px; background: #e0dbd0; }
+  body.workshop .budget-fill { background: linear-gradient(90deg, #4A90D9, #2ECC71, #E67E22); border-radius: 3px; }
+  body.workshop .budget-fill.over { background: #d00; }
+  body.workshop .budget-bar-text { font-size: 0.88rem; }
+
+  /* Status bar */
+  body.workshop .status-bar {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.85rem; letter-spacing: 0.03em;
+    border-bottom: 2px solid #555;
+  }
+
+  /* Leaderboard */
+  body.workshop .lb-row { font-size: 0.88rem; font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .lb-row.you { background: #fde68a; border-radius: 6px; }
+  body.workshop .lb-score { font-family: 'IBM Plex Mono', monospace; }
+
+  /* Result banner */
+  body.workshop .result-banner {
+    border: 2px solid #444; border-radius: 10px; background: #fff;
+    box-shadow: 3px 3px 0 #ccc5b8;
+  }
+  body.workshop .result-banner .big-num { color: #2563EB; }
+  body.workshop .result-banner .result-meta { font-size: 0.85rem; }
+
+  /* Shock banner */
+  body.workshop .shock-banner { border-radius: 10px; background: #fff0f0; }
+
+  /* Charts stay mono for readability */
+  body.workshop .chart-container { font-family: 'IBM Plex Mono', monospace; }
+
+  /* Briefing pages */
+  body.workshop #briefing-1, body.workshop #briefing-2, body.workshop #briefing-3 {
+    background: linear-gradient(160deg, #f5f0e8 0%, #eee8da 100%); min-height: 100vh;
+  }
+  body.workshop .briefing-page { max-width: 600px; }
+  body.workshop .briefing-page h1 {
+    font-family: 'Inter', system-ui, sans-serif; font-size: 1.5rem;
+    font-weight: 800; letter-spacing: -0.01em;
+    text-transform: none; display: inline;
+    background: linear-gradient(transparent 55%, #fde68a 55%); padding: 0 4px;
+  }
+  body.workshop .briefing-step {
+    text-transform: none; letter-spacing: 0.06em; color: #2563EB;
+    font-weight: 600; font-size: 0.78rem;
+  }
+  body.workshop .briefing-page p, body.workshop .briefing-section p { font-size: 0.92rem; line-height: 1.8; }
+  body.workshop .briefing-callout {
+    border-radius: 10px; border: 2px solid #e0dcd4; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04); font-size: 0.88rem;
+  }
+  body.workshop .briefing-item {
+    border-radius: 10px; border: 2px solid #e0dcd4; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  body.workshop .briefing-item .item-name { text-transform: none; letter-spacing: 0.02em; font-size: 0.88rem; }
+  body.workshop .briefing-item .item-desc { font-size: 0.84rem; }
+  body.workshop .briefing-seg {
+    border-radius: 10px; border: 2px solid #e0dcd4; background: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  body.workshop .briefing-seg .seg-title { text-transform: none; font-size: 0.88rem; }
+  body.workshop .briefing-rules li { font-size: 0.88rem; }
+  body.workshop .briefing-nav button {
+    border-radius: 10px; border-width: 2px; box-shadow: 2px 2px 0 #ccc5b8;
+    transition: all 0.15s;
+  }
+  body.workshop .briefing-nav button:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #ccc5b8; }
+  body.workshop .briefing-nav button.primary {
+    border: 2.5px solid #1a1a1a; box-shadow: 3px 3px 0 #1a1a1a;
+  }
+  body.workshop .briefing-nav button.primary:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #1a1a1a; }
+  body.workshop .briefing-nav button.primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1a1a1a; }
+  body.workshop .briefing-nav .dot { border-radius: 50%; }
+  body.workshop .briefing-nav .dot.active { background: #2563EB; border-color: #2563EB; }
+
+  /* Headings — highlighter effect */
+  body.workshop #tv-controls h3,
+  body.workshop .briefing-section h3 {
+    display: inline;
+    background: linear-gradient(transparent 55%, #fde68a 55%);
+    padding: 0 4px;
+    text-transform: none;
+    letter-spacing: 0.04em;
+  }
+
+  /* Intro — sticky-note card with wonk */
+  body.workshop #intro { background: linear-gradient(160deg, #f5f0e8 0%, #eee8da 100%); }
+  body.workshop .intro-inner {
+    background: #fff; border-radius: 16px; padding: 56px 48px 48px;
+    border: 2.5px solid #444;
+    box-shadow: 4px 4px 0 #ccc5b8;
+    max-width: 440px;
+    transform: rotate(-0.6deg);
+  }
+  body.workshop .intro-the {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 1rem; text-transform: none; letter-spacing: 0.08em;
+    color: #888; font-weight: 400; margin-bottom: 4px;
+  }
+  body.workshop .intro-wave { display: inline-block; }
+  body.workshop .intro-title {
+    font-family: 'Inter', system-ui, sans-serif;
+    text-transform: none; letter-spacing: -0.02em;
+    font-size: clamp(42px, 8vw, 56px); font-weight: 800; color: #1a1a1a; line-height: 1.05;
+  }
+  body.workshop .intro-title-highlight {
+    background: linear-gradient(transparent 50%, #fde68a 50%);
+    padding: 0 6px;
+  }
+  body.workshop .intro-rule {
+    height: 3px; border-radius: 2px; background: #2563EB; width: 60px;
+    margin: 20px auto 18px;
+  }
+  body.workshop .intro-subtitle {
+    font-family: 'Inter', system-ui, sans-serif;
+    text-transform: none; letter-spacing: 0.04em;
+    font-size: 0.88rem; color: #666; font-weight: 500; margin-bottom: 32px;
+  }
+  body.workshop .intro-begin {
+    border-radius: 10px; background: #2563EB; border: 2.5px solid #1a1a1a;
+    letter-spacing: 0.04em; padding: 16px 56px; font-size: 1rem;
+    font-family: 'Inter', system-ui, sans-serif; font-weight: 700; color: #fff;
+    box-shadow: 3px 3px 0 #1a1a1a;
+    transition: all 0.15s;
+  }
+  body.workshop .intro-begin:hover {
+    background: #1d4ed8; color: #fff;
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 #1a1a1a;
+  }
+  body.workshop .intro-begin:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #1a1a1a;
+  }
+
+  /* Lobby — card with wonk */
+  body.workshop #lobby { background: linear-gradient(160deg, #f5f0e8 0%, #eee8da 100%); min-height: 100vh; }
+  body.workshop .lobby-card {
+    background: #fff; border: 2.5px solid #444; border-radius: 16px;
+    box-shadow: 4px 4px 0 #ccc5b8; padding: 44px 40px 36px;
+    max-width: 420px; margin: 0 auto; transform: rotate(0.4deg);
+    text-align: center;
+  }
+  body.workshop .lobby-label {
+    text-transform: none !important; letter-spacing: 0.06em !important;
+    font-family: 'Inter', system-ui, sans-serif; color: #aaa !important;
+    font-size: 0.82rem !important; font-weight: 500;
+  }
+  body.workshop .lobby-title {
+    text-transform: none !important; letter-spacing: -0.01em !important;
+    font-family: 'Inter', system-ui, sans-serif; font-weight: 800;
+    font-size: 1.6rem !important;
+  }
+  body.workshop .lobby-title-hl {
+    background: linear-gradient(transparent 50%, #fde68a 50%); padding: 0 4px;
+  }
+  body.workshop #lobby input {
+    font-family: 'Inter', system-ui, sans-serif;
+    border-radius: 10px; border: 2.5px solid #d0ccc4;
+    font-size: 1rem; padding: 14px 18px;
+    box-shadow: 2px 2px 0 #e8e4dc;
+    transition: all 0.15s;
+  }
+  body.workshop #lobby input:focus { border-color: #2563EB; box-shadow: 3px 3px 0 rgba(37,99,235,0.15); }
+  body.workshop #lobby input::placeholder { color: #bbb; }
+  body.workshop #lobby button.primary {
+    border: 2.5px solid #1a1a1a; box-shadow: 3px 3px 0 #1a1a1a;
+    border-radius: 10px;
+  }
+  body.workshop #lobby button.primary:hover {
+    transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #1a1a1a;
+  }
+  body.workshop #lobby button.primary:active {
+    transform: translate(2px, 2px); box-shadow: 1px 1px 0 #1a1a1a;
+  }
+  body.workshop .btn-generate {
+    border-radius: 10px; border: 2px solid #d0ccc4; color: #666;
+    font-family: 'Inter', system-ui, sans-serif; box-shadow: 2px 2px 0 #e8e4dc;
+    transition: all 0.15s;
+  }
+  body.workshop .btn-generate:hover {
+    background: #faf6ef; color: #333; border-color: #aaa;
+    transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #e8e4dc;
+  }
+
+  /* Collapsible */
+  body.workshop .collapsible-toggle { font-family: 'Inter', system-ui, sans-serif; text-transform: none; font-size: 0.82rem; }
+
+  /* Round overlay */
+  body.workshop .round-overlay { background: rgba(245, 240, 232, 0.9); border-radius: 10px; }
+  body.workshop .round-overlay-inner { font-family: 'Inter', system-ui, sans-serif; text-transform: none; font-size: 0.95rem; }
+
+  /* Waiting */
+  body.workshop .waiting { font-family: 'Inter', system-ui, sans-serif; text-transform: none; font-size: 0.95rem; padding: 32px 20px; }
+  body.workshop .waiting > p { font-weight: 600; color: #555; margin-bottom: 4px; }
+
+  /* Game over */
+  body.workshop #game-over { background: #f5f0e8; }
+  body.workshop .go-headline { letter-spacing: 0.04em; }
+  body.workshop .podium-bar { border-radius: 8px 8px 0 0; }
+  body.workshop .podium-slot:nth-child(2) .podium-bar { background: #2563EB; }
+  body.workshop .go-lb-row.you { background: #fde68a; border-radius: 6px; }
+
+  /* Session header bar */
+  .session-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 24px;
+    border-bottom: 1px solid #e0e0dc;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #555;
+    background: rgba(250, 250, 248, 0.95);
+  }
+  .session-header img { height: 18px; opacity: 0.85; }
+  .session-header .session-sep { color: #ccc; }
+  .session-header .session-date { margin-left: auto; }
+  body.workshop .session-header {
+    background: rgba(245, 240, 232, 0.95);
+    border-bottom: 2px solid #d5cfc4;
+    font-family: 'Inter', system-ui, sans-serif;
+    letter-spacing: 0.04em;
+    color: #555;
+  }
+
+  /* Presenter view */
+  .presenter-container { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+  .presenter-status {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 18px; margin-bottom: 20px;
+    border: 1.5px solid #1a1a1a; font-size: 0.85rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .presenter-status .ps-phase { font-weight: 700; }
+  .presenter-status .ps-timer {
+    font-weight: 700; font-variant-numeric: tabular-nums; font-size: 1.1rem; margin-left: auto;
+  }
+  .presenter-status .ps-timer.expired { color: #d00; }
+  .presenter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .presenter-grid .full-width { grid-column: 1 / -1; }
+  .hand-alert {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px; margin-bottom: 8px;
+    border: 2px solid #f5a623; background: #fef9ef;
+    font-size: 0.82rem; font-weight: 600;
+    animation: hand-pulse 2s ease-in-out infinite;
+  }
+  .hand-alert .hand-icon { font-size: 1.2rem; }
+  @keyframes hand-pulse {
+    0%, 100% { border-color: #f5a623; }
+    50% { border-color: #d00; background: #fff5f5; }
+  }
+  body.workshop .hand-alert {
+    border-radius: 8px; font-family: 'Inter', system-ui, sans-serif;
+  }
+  body.workshop .presenter-status {
+    border-radius: 8px; font-family: 'Inter', system-ui, sans-serif;
+    border: 2px solid #2d2d2d;
+  }
+
+  /* Hand raise button (team view) */
+  .hand-raise-wrap {
+    position: fixed; bottom: 20px; right: 20px; z-index: 100;
+    text-align: right; cursor: pointer; max-width: 260px;
+  }
+  .hand-raise-btn {
+    border: 2px solid #1a1a1a; background: #fafaf8; color: #1a1a1a;
+    padding: 10px 16px; font-size: 0.78rem; cursor: pointer;
+    font-weight: 700; font-family: 'IBM Plex Mono', monospace;
+    transition: all 0.15s; width: 100%; text-align: center;
+  }
+  .hand-raise-btn:hover { background: #1a1a1a; color: #fafaf8; }
+  .hand-raise-btn.raised { background: #f5a623; border-color: #f5a623; color: #1a1a1a; }
+  .hand-raise-hint {
+    font-size: 0.65rem; color: #888; line-height: 1.45; margin-top: 6px;
+    text-align: center;
+  }
+  body.workshop .hand-raise-btn {
+    border-radius: 14px; font-family: 'Inter', system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  body.workshop .hand-raise-hint { font-family: 'Inter', system-ui, sans-serif; }
+
+  /* Feedback form — card/modal style */
+  .feedback-form {
+    max-width: 480px; margin: 24px auto 0; text-align: left;
+    border: 1.5px solid #1a1a1a; padding: 24px 28px 20px;
+    background: #fff; position: relative;
+  }
+  .fb-header {
+    display: flex; align-items: baseline; gap: 10px; margin-bottom: 20px;
+    padding-bottom: 14px; border-bottom: 1px solid #e0e0dc;
+  }
+  .fb-header h3 { margin: 0; font-size: 0.82rem; }
+  .fb-header .fb-badge {
+    font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: #888; font-weight: 500;
+  }
+  .fb-q { margin-bottom: 18px; }
+  .fb-q label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 8px; color: #1a1a1a; }
+  .fb-bubbles { display: flex; gap: 8px; }
+  .fb-b {
+    width: 38px; height: 38px; border-radius: 50%; border: 2px solid #1a1a1a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    background: transparent; transition: all 0.15s; font-family: inherit;
+  }
+  .fb-b:hover { background: #e8e8e8; transform: scale(1.08); }
+  .fb-b.selected { background: #1a1a1a; color: #fafaf8; transform: scale(1.08); }
+  .fb-labels { display: flex; justify-content: space-between; font-size: 0.65rem; color: #888; margin-top: 4px; }
+  .fb-options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fb-opt {
+    padding: 7px 14px; border: 1.5px solid #1a1a1a; font-size: 0.72rem;
+    cursor: pointer; transition: all 0.15s; font-family: inherit; font-weight: 500;
+    background: transparent;
+  }
+  .fb-opt:hover { background: #e8e8e8; }
+  .fb-opt.selected { background: #1a1a1a; color: #fafaf8; }
+  .fb-comment-wrap textarea {
+    width: 100%; font-family: inherit; font-size: 0.82rem; padding: 10px 12px;
+    border: 1.5px solid #1a1a1a; background: transparent; resize: vertical; outline: none;
+  }
+  .fb-footer {
+    display: flex; align-items: center; gap: 12px; margin-top: 16px;
+    padding-top: 14px; border-top: 1px solid #e0e0dc;
+  }
+  .fb-footer .btn-small { flex: none; }
+  /* Feedback submitted overlay */
+  .feedback-form.submitted .fb-body { opacity: 0.15; pointer-events: none; filter: blur(1px); transition: all 0.4s ease; }
+  .fb-body { transition: opacity 0.4s ease, filter 0.4s ease; }
+  .fb-done-overlay {
+    display: none; position: absolute; inset: 0;
+    align-items: center; justify-content: center; flex-direction: column;
+    z-index: 2; text-align: center; padding: 20px;
+  }
+  .feedback-form.submitted .fb-done-overlay { display: flex; }
+  .fb-done-check { font-size: 2.4rem; margin-bottom: 8px; line-height: 1; }
+  .fb-done-text { font-size: 0.95rem; font-weight: 700; color: #1a1a1a; }
+  .fb-done-sub { font-size: 0.78rem; color: #888; margin-top: 4px; }
+
+  /* Workshop theme — feedback card */
+  body.workshop .feedback-form {
+    border: 2px solid #e0dcd4; border-radius: 14px;
+    background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    padding: 28px 30px 22px;
+  }
+  body.workshop .fb-header { border-bottom-color: #e8e4dc; }
+  body.workshop .fb-header h3 {
+    font-family: 'Inter', system-ui, sans-serif; text-transform: none;
+    letter-spacing: 0.02em; font-size: 0.95rem; font-weight: 700;
+    background: linear-gradient(transparent 55%, #fde68a 55%); padding: 0 4px;
+  }
+  body.workshop .fb-header .fb-badge {
+    font-family: 'Inter', system-ui, sans-serif; color: #aaa;
+    text-transform: none; letter-spacing: 0.04em;
+  }
+  body.workshop .fb-q label {
+    font-family: 'Inter', system-ui, sans-serif; font-size: 0.85rem; color: #333;
+  }
+  body.workshop .fb-b { border-color: #d0ccc4; }
+  body.workshop .fb-b:hover { background: #f0edea; border-color: #2563eb; }
+  body.workshop .fb-b.selected { background: #2563eb; border-color: #2563eb; color: #fff; }
+  body.workshop .fb-labels { font-family: 'Inter', system-ui, sans-serif; color: #aaa; }
+  body.workshop .fb-opt {
+    border-radius: 20px; border-color: #d0ccc4;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  body.workshop .fb-opt:hover { border-color: #2563eb; background: #f0edea; }
+  body.workshop .fb-opt.selected { background: #2563eb; border-color: #2563eb; color: #fff; }
+  body.workshop .fb-comment-wrap textarea {
+    border-radius: 10px; border: 2px solid #d0ccc4;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  body.workshop .fb-comment-wrap textarea:focus { border-color: #2563eb; }
+  body.workshop .fb-footer { border-top-color: #e8e4dc; }
+  body.workshop .fb-footer .btn-small {
+    border-radius: 10px; background: #2563eb; border-color: #2563eb; color: #fff;
+    font-family: 'Inter', system-ui, sans-serif; font-weight: 600;
+    padding: 8px 20px; letter-spacing: 0.04em; text-transform: none;
+    transition: all 0.2s;
+  }
+  body.workshop .fb-footer .btn-small:hover { background: #1d4ed8; }
+  body.workshop .fb-footer .btn-small:disabled { background: #bbb; border-color: #bbb; opacity: 0.7; }
+  body.workshop .fb-done-text { font-family: 'Inter', system-ui, sans-serif; color: #2563eb; }
+  body.workshop .fb-done-sub { font-family: 'Inter', system-ui, sans-serif; }
+
+  /* ── Warm-up ── */
+  .warmup-container { max-width: 600px; margin: 0 auto; padding: 32px 24px; }
+  .warmup-waiting { text-align: center; padding: 60px 20px; }
+  .warmup-waiting p { font-size: 0.95rem; color: #555; }
+  .warmup-step { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.15em; color: #888; margin-bottom: 8px; }
+  .warmup-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+  .warmup-subtitle { font-size: 0.85rem; color: #555; margin-bottom: 24px; }
+  .warmup-card {
+    border: 1.5px solid #1a1a1a; padding: 24px; background: #fff; margin-bottom: 16px;
+    position: relative;
+  }
+  .warmup-card.submitted { opacity: 0.5; pointer-events: none; }
+
+  .wu-dot-grid { display: flex; flex-direction: column; gap: 10px; }
+  .wu-dot-opt {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    border: 1.5px solid #1a1a1a; cursor: pointer; transition: all 0.15s;
+    font-size: 0.85rem; line-height: 1.5;
+  }
+  .wu-dot-opt:hover { background: #f0f0ec; }
+  .wu-dot-opt.selected { background: #1a1a1a; color: #fafaf8; }
+  .wu-dot-check { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .wu-dot-opt.selected .wu-dot-check::after { content: '\2713'; }
+
+  .wu-choice-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .wu-choice-opt {
+    padding: 10px 16px; border: 1.5px solid #1a1a1a; cursor: pointer;
+    font-size: 0.82rem; transition: all 0.15s; line-height: 1.4;
+  }
+  .wu-choice-opt:hover { background: #f0f0ec; }
+  .wu-choice-opt.selected { background: #1a1a1a; color: #fafaf8; }
+  .wu-custom-row { display: flex; gap: 8px; margin-top: 12px; }
+  .wu-custom-row input {
+    flex: 1; padding: 10px 14px; border: 1.5px solid #1a1a1a;
+    font-family: inherit; font-size: 0.85rem; outline: none; background: transparent;
+  }
+
+  .warmup-submit-row { margin-top: 16px; text-align: center; }
+  .warmup-done-msg { text-align: center; padding: 20px; font-size: 0.9rem; color: #444; font-weight: 600; }
+
+  /* Workshop overrides */
+  body.workshop .warmup-container { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .warmup-step { text-transform: none; letter-spacing: 0.06em; color: #2563eb; font-weight: 600; }
+  body.workshop .warmup-title {
+    font-family: 'Inter', system-ui, sans-serif; text-transform: none;
+    letter-spacing: -0.01em; font-weight: 800; font-size: 1.4rem;
+  }
+  body.workshop .warmup-title-hl { background: linear-gradient(transparent 50%, #fde68a 50%); padding: 0 4px; }
+  body.workshop .warmup-subtitle { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .warmup-card {
+    border: 2.5px solid #444; border-radius: 14px;
+    box-shadow: 3px 3px 0 #ccc5b8; padding: 28px;
+  }
+  body.workshop .wu-dot-opt {
+    border: 2px solid #d0ccc4; border-radius: 12px;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  body.workshop .wu-dot-opt:hover { background: #faf6ef; border-color: #2563eb; }
+  body.workshop .wu-dot-opt.selected { background: #2563eb; color: #fff; border-color: #2563eb; }
+  body.workshop .wu-dot-check { border-radius: 6px; }
+  body.workshop .wu-choice-opt {
+    border: 2px solid #d0ccc4; border-radius: 20px;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  body.workshop .wu-choice-opt:hover { background: #faf6ef; border-color: #2563eb; }
+  body.workshop .wu-choice-opt.selected { background: #2563eb; color: #fff; border-color: #2563eb; }
+  body.workshop .wu-custom-row input {
+    border: 2px solid #d0ccc4; border-radius: 10px;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  body.workshop .wu-custom-row input:focus { border-color: #2563eb; }
+  body.workshop .warmup-done-msg { color: #2563eb; font-family: 'Inter', system-ui, sans-serif; }
+
+  /* Presenter warmup results */
+  .wu-results { max-width: 700px; margin: 0 auto; }
+  .wu-result-card { border: 1.5px solid #1a1a1a; padding: 24px; margin-bottom: 16px; background: #fff; }
+  .wu-dot-result-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 0.85rem; }
+  .wu-dot-bar-wrap { flex: 1; height: 28px; background: #f0f0ec; position: relative; overflow: hidden; }
+  .wu-dot-bar { height: 100%; transition: width 0.5s ease; display: flex; align-items: center; padding-left: 8px; font-size: 0.75rem; font-weight: 700; color: #fff; }
+  .wu-dot-label { width: 220px; flex-shrink: 0; line-height: 1.4; }
+  .wu-dot-count { width: 40px; text-align: right; font-weight: 700; flex-shrink: 0; }
+  .wu-sticky-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  .wu-sticky {
+    background: #fef9c3; border: none; padding: 14px 16px; font-size: 0.82rem;
+    line-height: 1.5; min-width: 140px; max-width: 200px; position: relative;
+    box-shadow: 2px 2px 4px rgba(0,0,0,0.08);
+  }
+  .wu-sticky-name { font-size: 0.65rem; color: #888; margin-top: 6px; font-weight: 600; }
+
+  body.workshop .wu-result-card {
+    border: 2.5px solid #444; border-radius: 14px; box-shadow: 3px 3px 0 #ccc5b8;
+  }
+  body.workshop .wu-dot-bar-wrap { border-radius: 8px; background: #f0edea; }
+  body.workshop .wu-dot-bar { border-radius: 8px; background: #2563eb; }
+  body.workshop .wu-dot-label { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .wu-dot-count { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .wu-sticky {
+    border-radius: 6px; font-family: 'Inter', system-ui, sans-serif;
+    transform: rotate(var(--rot, -0.5deg));
+  }
+  body.workshop .wu-sticky:nth-child(odd) { --rot: -1deg; }
+  body.workshop .wu-sticky:nth-child(even) { --rot: 0.8deg; }
+  body.workshop .wu-sticky:nth-child(3n) { --rot: -0.3deg; background: #d1fae5; }
+  body.workshop .wu-sticky:nth-child(5n) { --rot: 1.2deg; background: #dbeafe; }
+
+  /* Quiz styles (team view) */
+  .wu-quiz-questions { display: flex; flex-direction: column; gap: 14px; }
+  .wu-quiz-q {
+    border: 1.5px solid #e0e0e0; padding: 16px; background: #fafaf8;
+  }
+  .wu-quiz-statement { font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; line-height: 1.5; }
+  .wu-quiz-options { display: flex; gap: 8px; flex-wrap: wrap; }
+  .wu-quiz-btn {
+    padding: 7px 18px; border: 1.5px solid #1a1a1a; background: #fff; color: #1a1a1a; cursor: pointer;
+    font-size: 0.78rem; font-weight: 600; transition: all 0.15s; font-family: inherit;
+  }
+  .wu-quiz-btn:hover { background: #f0f0ec; color: #1a1a1a; }
+  .wu-quiz-btn.selected-yes { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .wu-quiz-btn.selected-no { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .wu-quiz-btn.selected-unsure { background: #a16207; color: #fff; border-color: #a16207; }
+  .wu-quiz-company { font-size: 1rem; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.01em; }
+  .wu-quiz-prompt { font-size: 0.85rem; color: #555; margin-bottom: 10px; line-height: 1.4; font-style: italic; }
+  .wu-quiz-textarea {
+    width: 100%; min-height: 56px; padding: 10px 12px; border: 1.5px solid #ccc; background: #fff;
+    font-family: inherit; font-size: 0.82rem; resize: vertical; outline: none; box-sizing: border-box;
+  }
+  .wu-quiz-textarea:focus { border-color: #1a1a1a; }
+  .wu-quiz-comment {
+    width: 100%; padding: 10px 14px; border: 1.5px solid #1a1a1a; font-family: inherit;
+    font-size: 0.85rem; outline: none; background: transparent; box-sizing: border-box;
+    margin-top: 16px;
+  }
+
+  body.workshop .wu-quiz-q {
+    border: 2px solid #d0ccc4; border-radius: 12px; background: #faf6ef;
+  }
+  body.workshop .wu-quiz-btn { border-radius: 20px; color: #1a1a1a; }
+  body.workshop .wu-quiz-btn:hover { border-color: #2563eb; background: #eff6ff; color: #1a1a1a; }
+  body.workshop .wu-quiz-btn.selected-yes { background: #16a34a; border-color: #16a34a; }
+  body.workshop .wu-quiz-btn.selected-no { background: #dc2626; border-color: #dc2626; }
+  body.workshop .wu-quiz-btn.selected-unsure { background: #a16207; border-color: #a16207; }
+  body.workshop .wu-quiz-textarea { border: 2px solid #d0ccc4; border-radius: 10px; }
+  body.workshop .wu-quiz-textarea:focus { border-color: #2563eb; }
+  body.workshop .wu-quiz-comment { border: 2px solid #d0ccc4; border-radius: 10px; }
+  body.workshop .wu-quiz-comment:focus { border-color: #2563eb; }
+  body.workshop .wu-quiz-company { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .wu-quiz-prompt { font-family: 'Inter', system-ui, sans-serif; }
+
+  /* Quiz presenter — click-to-reveal per question */
+  .pq-presenter {
+    max-width: 800px; margin: 0 auto; padding: 20px 0;
+  }
+  .pq-progress {
+    font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.12em;
+    color: #888; margin-bottom: 20px; font-weight: 600;
+  }
+  .pq-card {
+    background: #fff; border: 1.5px solid #1a1a1a; padding: 36px 40px; margin-bottom: 24px;
+  }
+  .pq-statement {
+    font-size: 1.7rem; font-weight: 700; line-height: 1.5; margin-bottom: 0;
+    color: #1a1a1a;
+  }
+  .pq-company {
+    font-size: 2rem; font-weight: 800; margin-bottom: 8px; color: #1a1a1a;
+  }
+  .pq-prompt {
+    font-size: 1.2rem; color: #555; margin-bottom: 0; font-style: italic; line-height: 1.55;
+  }
+  .pq-stats {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .pq-stat {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .pq-stat-fill {
+    height: 36px; border-radius: 4px; min-width: 6px; transition: width 0.4s ease;
+    display: flex; align-items: center; padding: 0 12px; font-size: 0.95rem; color: #fff; font-weight: 700;
+  }
+  .pq-stat-fill.yes { background: #16a34a; }
+  .pq-stat-fill.no { background: #dc2626; }
+  .pq-stat-fill.unsure { background: #a16207; }
+  .pq-stat-label { font-size: 0.95rem; font-weight: 600; color: #555; min-width: 75px; }
+  .pq-answer-reveal {
+    animation: pqFadeIn 0.4s ease;
+  }
+  .pq-answer-card {
+    background: #fff; border: 1.5px solid #1a1a1a; padding: 28px 36px; margin-bottom: 24px;
+  }
+  @keyframes pqFadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .pq-explanation {
+    font-size: 1.1rem; color: #444; line-height: 1.65; margin-top: 12px;
+  }
+  .pq-nav {
+    margin-top: 28px; display: flex; align-items: center; gap: 12px;
+  }
+  .pq-btn {
+    padding: 14px 36px; font-size: 1.05rem; font-weight: 700; border: 2px solid #1a1a1a;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .pq-btn-reveal { background: #1a1a1a; color: #fff; }
+  .pq-btn-reveal:hover { background: #333; }
+  .pq-btn-next { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .pq-btn-next:hover { background: #1d4ed8; }
+  .pq-done { font-size: 1.05rem; font-weight: 700; color: #16a34a; }
+
+  .wu-quiz-verdict {
+    display: inline-block; padding: 10px 24px; font-size: 1.1rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;
+  }
+  .wu-quiz-verdict.verdict-yes { background: #dcfce7; color: #16a34a; border: 2px solid #16a34a; }
+  .wu-quiz-verdict.verdict-no { background: #fee2e2; color: #dc2626; border: 2px solid #dc2626; }
+  .wu-quiz-answers-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+  .wu-quiz-answer-chip {
+    background: #fef9c3; padding: 14px 18px; font-size: 0.9rem; line-height: 1.5;
+    max-width: 240px; box-shadow: 2px 2px 4px rgba(0,0,0,0.08);
+  }
+  .wu-quiz-official-answer {
+    font-size: 1.1rem; line-height: 1.65;
+  }
+  .wu-quiz-official-answer strong { color: #16a34a; font-size: 1.1rem; }
+  .wu-quiz-pending {
+    text-align: center; padding: 40px; font-size: 1.05rem; color: #888;
+  }
+  .wu-quiz-comment-item {
+    font-size: 0.78rem; color: #555; padding: 4px 0; border-bottom: 1px solid #f0f0ec;
+    line-height: 1.4;
+  }
+
+  /* Workshop overrides — match the card / sticky-note feel */
+  body.workshop .pq-presenter { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-progress { text-transform: none; letter-spacing: 0.06em; color: #2563eb; font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-card {
+    border: 2.5px solid #444; border-radius: 14px;
+    box-shadow: 3px 3px 0 #ccc5b8; transform: rotate(-0.3deg);
+  }
+  body.workshop .pq-statement { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-company { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-prompt { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-stat-fill { border-radius: 10px; }
+  body.workshop .pq-stat-label { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-answer-card {
+    border: 2.5px solid #444; border-radius: 14px;
+    box-shadow: 3px 3px 0 #ccc5b8; transform: rotate(0.4deg);
+  }
+  body.workshop .pq-btn { border-radius: 12px; font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-btn-reveal { background: #2563eb; border-color: #2563eb; }
+  body.workshop .pq-btn-reveal:hover { background: #1d4ed8; }
+  body.workshop .pq-btn-next { border-radius: 12px; }
+  body.workshop .wu-quiz-verdict { border-radius: 20px; font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .wu-quiz-answer-chip {
+    border-radius: 8px; transform: rotate(var(--rot, -0.3deg));
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  body.workshop .wu-quiz-answer-chip:nth-child(odd) { --rot: -1.2deg; }
+  body.workshop .wu-quiz-answer-chip:nth-child(even) { --rot: 0.8deg; }
+  body.workshop .wu-quiz-answer-chip:nth-child(3n) { background: #d1fae5; --rot: -0.4deg; }
+  body.workshop .wu-quiz-answer-chip:nth-child(5n) { background: #dbeafe; --rot: 1.1deg; }
+  body.workshop .pq-explanation { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .wu-quiz-official-answer { font-family: 'Inter', system-ui, sans-serif; }
+  body.workshop .pq-done { font-family: 'Inter', system-ui, sans-serif; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body class="workshop">
+
+<div class="session-header" id="session-header">
+  <img src="https://images.squarespace-cdn.com/content/v1/5a5331d3b1ffb6ca7203df4e/1594644477189-Q7M795NOP3ZV94T9AKE8/Logo+for+the+website.png" alt="d.MBA">
+  <span class="session-sep">|</span>
+  <span>Practice Session &mdash; Business Strategy</span>
+  <span class="session-date" id="session-date"></span>
+</div>
+
+<!-- ==================== INTRO ==================== -->
+<div id="intro">
+  <div class="intro-inner">
+    <div class="intro-the">Welcome to the <span class="intro-wave">&#x1F44B;</span></div>
+    <div class="intro-title">Strategy</div>
+    <div class="intro-title"><span class="intro-title-highlight">Game</span></div>
+    <div class="intro-rule"></div>
+    <div class="intro-subtitle">d.mba &mdash; Business Strategy Module</div>
+    <button class="intro-begin" onclick="goToStep(1)">Let's Go &rarr;</button>
+  </div>
+</div>
+
+<!-- ==================== BRIEFING STEP 1 ==================== -->
+<div id="briefing-1" class="hidden">
+  <div class="briefing-page">
+    <h1>Strategy Arena</h1>
+    <div class="briefing-step">Step 01 of 03</div>
+    <div class="briefing-section">
+      <h3>The Scenario</h3>
+      <p>It's 2026 and the AI design tools market is booming. Your team is launching a new AI-powered design tool. You'll compete against other teams for customers by making strategic investment decisions.</p>
+      <p style="margin-top: 8px;">The catch? <strong>You have a limited budget.</strong> You can't invest in everything. You'll have to make trade-offs -- and that's exactly what strategy is.</p>
+    </div>
+    <div class="briefing-section">
+      <h3>How It Works</h3>
+      <ul class="briefing-rules">
+        <li><span class="rule-num">01.</span> Each round, you get <strong>20 investment points</strong> to spread across 7 activities</li>
+        <li><span class="rule-num">02.</span> You choose <strong>one customer segment</strong> to target</li>
+        <li><span class="rule-num">03.</span> A market simulation calculates who wins customers based on everyone's choices</li>
+        <li><span class="rule-num">04.</span> After 3 rounds, the team with the most cumulative revenue wins</li>
+      </ul>
+    </div>
+    <div class="briefing-nav">
+      <div></div>
+      <div class="step-dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+      <button onclick="goToStep(2)">Next &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== BRIEFING STEP 2 ==================== -->
+<div id="briefing-2" class="hidden">
+  <div class="briefing-page">
+    <h1>Strategy Arena</h1>
+    <div class="briefing-step">Step 02 of 03</div>
+    <div class="briefing-section">
+      <h3>The 7 Strategic Activities</h3>
+      <p>Each activity can receive 0 to 5 points. The more you invest, the better you are at it.</p>
+      <div class="briefing-grid">
+        <div class="briefing-item"><div class="item-name">AI Quality</div><div class="item-desc">How good is the AI output (generation, suggestions)?</div></div>
+        <div class="briefing-item"><div class="item-name">Ease of Use</div><div class="item-desc">Simplicity, onboarding, learning curve</div></div>
+        <div class="briefing-item"><div class="item-name">Customization</div><div class="item-desc">Control, flexibility, advanced features</div></div>
+        <div class="briefing-item"><div class="item-name">Integrations</div><div class="item-desc">Works with Figma, Slack, Notion, etc.</div></div>
+        <div class="briefing-item"><div class="item-name">Community</div><div class="item-desc">Templates, shared assets, marketplace</div></div>
+        <div class="briefing-item"><div class="item-name">Support</div><div class="item-desc">Human support, onboarding, account management</div></div>
+        <div class="briefing-item" style="grid-column: 1 / -1;"><div class="item-name">Privacy</div><div class="item-desc">On-device processing, SOC2 compliance, no data sharing</div></div>
+      </div>
+    </div>
+    <div class="briefing-section">
+      <h3>The 3 Customer Segments</h3>
+      <p>Each segment has different needs and a different willingness to pay. Choose wisely.</p>
+      <div class="briefing-segments">
+        <div class="briefing-seg"><div class="seg-title">Freelancers</div><div class="seg-info">40% of market</div><div class="seg-info" style="margin-top: 4px;">Want fast, affordable tools. Care about Ease of Use and Community.</div></div>
+        <div class="briefing-seg"><div class="seg-title">Enterprise Teams</div><div class="seg-info">35% of market</div><div class="seg-info" style="margin-top: 4px;">Need security and collaboration. Care about Privacy, Integrations, Support.</div></div>
+        <div class="briefing-seg"><div class="seg-title">Design Students</div><div class="seg-info">25% of market</div><div class="seg-info" style="margin-top: 4px;">Want powerful tools cheap. Care about low Price, Ease of Use, AI Quality.</div></div>
+      </div>
+    </div>
+    <div class="briefing-nav">
+      <button onclick="goToStep(1)">&larr; Back</button>
+      <div class="step-dots"><span class="dot"></span><span class="dot active"></span><span class="dot"></span></div>
+      <button onclick="goToStep(3)">Next &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== BRIEFING STEP 3 ==================== -->
+<div id="briefing-3" class="hidden">
+  <div class="briefing-page">
+    <h1>Strategy Arena</h1>
+    <div class="briefing-step">Step 03 of 03</div>
+    <div class="briefing-section">
+      <h3>Strategic Tips</h3>
+      <div class="briefing-callout"><strong>You can't climb two mountains at once.</strong> Spreading your points evenly is the worst strategy. Teams that make clear trade-offs -- investing heavily in some areas while ignoring others -- tend to win. Think about what you'll say <em>no</em> to, not just what you'll say yes to.</div>
+      <div class="briefing-callout" style="margin-top: 10px;"><strong>Watch out for copycats.</strong> If everyone targets the same segment with the same strategy, nobody wins big. <strong>Differentiation is rewarded.</strong></div>
+      <div class="briefing-callout" style="margin-top: 10px;"><strong>Higher investment = higher price.</strong> The more points you spend, the more expensive your product becomes. Price-sensitive customers (Freelancers, Students) will punish premium pricing. Use your points deliberately.</div>
+    </div>
+    <div class="briefing-section" style="margin-top: 20px;">
+      <h3>How Scoring Works</h3>
+      <div class="briefing-callout"><strong>Customer fit.</strong> The better your product matches what your segment cares about, the more customers you attract.</div>
+      <div class="briefing-callout" style="margin-top: 10px;"><strong>Price pressure.</strong> More investment means a higher price. Price-sensitive segments punish expensive products.</div>
+      <div class="briefing-callout" style="margin-top: 10px;"><strong>Stand out.</strong> If multiple teams target the same segment, the most differentiated strategy wins an edge.</div>
+      <div class="briefing-callout" style="margin-top: 10px;"><strong>Loyalty pays.</strong> Sticking with the same segment across rounds builds customer loyalty.</div>
+    </div>
+    <div class="briefing-nav">
+      <button onclick="goToStep(2)">&larr; Back</button>
+      <div class="step-dots"><span class="dot"></span><span class="dot"></span><span class="dot active"></span></div>
+      <button class="primary" onclick="goToLobby()">Enter Lobby &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== LOBBY ==================== -->
+<div id="lobby" class="hidden">
+  <div class="container" style="text-align: center; padding-top: 14vh;">
+    <div class="lobby-card">
+      <div class="lobby-label" style="font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.3em; color: #444; margin-bottom: 8px;">Join Game</div>
+      <div class="lobby-title" style="font-size: 1.4rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 32px;">Strategy <span class="lobby-title-hl">Arena</span></div>
+      <div>
+        <input type="text" id="team-name-input" placeholder="Enter your team name" maxlength="24" onkeydown="if(event.key==='Enter') joinGame()">
+        <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: center; align-items: center;">
+          <button class="primary" onclick="joinGame()">Join Game</button>
+          <button class="btn-generate" onclick="generateTeamName()">&#x1F3B2; Random Name</button>
+        </div>
+      </div>
+      <div id="lobby-teams" style="margin-top: 24px; color: #555; font-size: 0.85rem;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== WARMUP VIEW (team) ==================== -->
+<div id="warmup-view" class="hidden">
+  <div class="warmup-container">
+    <div id="wu-waiting" class="warmup-waiting">
+      <p>Waiting for the facilitator to start<span class="dot-pulse"></span></p>
+    </div>
+    <div id="wu-activity" class="hidden">
+      <div id="wu-step" class="warmup-step"></div>
+      <div id="wu-title" class="warmup-title"></div>
+      <div id="wu-subtitle" class="warmup-subtitle"></div>
+      <div class="warmup-card" id="wu-card">
+        <div id="wu-content"></div>
+        <div class="warmup-submit-row">
+          <button id="wu-submit-btn" class="primary" onclick="submitWarmup()">Submit</button>
+        </div>
+        <div id="wu-done-msg" class="warmup-done-msg hidden">&#x2705; Response recorded</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TEAM VIEW ==================== -->
+<div id="team-view" class="hidden">
+  <div id="hand-raise-wrap" class="hand-raise-wrap" onclick="toggleHandRaise()">
+    <button id="hand-raise-btn" class="hand-raise-btn">&#9995; Request help from Alen &amp; Tom</button>
+    <div class="hand-raise-hint" id="hand-raise-hint">Press this and we'll know you need help &mdash; we'll come to your breakout room as soon as we're available.</div>
+  </div>
+  <div class="container">
+    <div class="status-bar">
+      <div id="tv-round-badge" class="round-badge">Waiting</div>
+      <div id="tv-timer" class="timer hidden"></div>
+      <div><strong id="tv-team-name" style="text-transform: uppercase; letter-spacing: 0.1em;"></strong></div>
+      <div>Score: $<span id="tv-score">0</span></div>
+    </div>
+
+    <div class="collapsible-toggle" onclick="toggleCollapsible('tv-brief')">
+      <span>Game Brief -- click to review rules &amp; segments</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div id="tv-brief" class="collapsible-content">
+      <div class="inner">
+        <strong>Goal:</strong> Build an AI design tool. Allocate 20 points across 7 activities. Target one segment. Most cumulative revenue wins.<br><br>
+        <strong>Key rule:</strong> You can't invest in everything -- trade-offs are the whole point. Differentiation is rewarded; copying others is penalized.
+        <div class="brief-segments-mini">
+          <div class="brief-seg-mini"><div class="bsm-name">Freelancers (40%)</div><div class="bsm-info">Ease of Use, Community, low Price</div></div>
+          <div class="brief-seg-mini"><div class="bsm-name">Enterprise (35%)</div><div class="bsm-info">Privacy, Integrations, Support</div></div>
+          <div class="brief-seg-mini"><div class="bsm-name">Students (25%)</div><div class="bsm-info">low Price, Ease of Use, AI Quality</div></div>
+        </div>
+        <br>
+        <strong>Scoring:</strong>
+        <ul style="margin: 4px 0 0 16px; padding: 0; font-size: 0.75rem; line-height: 1.7;">
+          <li>Match what your segment cares about &rarr; more customers</li>
+          <li>More investment = higher price &rarr; hurts with price-sensitive segments</li>
+          <li>Stand out from competitors in the same segment &rarr; bonus</li>
+          <li>Stay loyal to your segment across rounds &rarr; loyalty bonus</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="tv-shock" class="shock-banner hidden"><h3 id="tv-shock-headline"></h3><p id="tv-shock-desc"></p></div>
+
+    <div id="tv-result" class="result-banner hidden">
+      <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.15em;">Round <span id="tv-result-round"></span> Results</div>
+      <div class="big-num">+$<span id="tv-result-revenue">0</span></div>
+      <div class="result-meta"><span id="tv-result-customers">0</span> customers | <span id="tv-result-share">0</span>% market share</div>
+    </div>
+
+    <div id="tv-controls" class="card">
+      <h3>Target Customer Segment</h3>
+      <div id="tv-segments" class="segment-grid"></div>
+      <h3 style="margin-top: 20px;">Allocate Investment Points</h3>
+      <div class="budget-bar-text">Budget: <strong><span id="tv-budget-used">0</span></strong> / 20 points used</div>
+      <div class="budget-bar-visual"><div id="tv-budget-fill" class="budget-fill" style="width: 0%;"></div></div>
+      <div id="tv-sliders"></div>
+      <button id="tv-submit-btn" class="primary" onclick="submitAllocation()" style="width: 100%; margin-top: 12px; padding: 14px 28px;">Submit Allocation &rarr;</button>
+      <div id="tv-round-overlay" class="round-overlay">
+        <div class="round-overlay-inner">
+          <p>Waiting for admin to start the round<span class="dot-pulse"></span></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tv-waiting" class="waiting hidden">
+      <p id="tv-waiting-msg">Strategy submitted. Waiting for other teams<span class="dot-pulse"></span></p>
+      <p id="tv-waiting-done" class="hidden" style="font-size:1.1rem;margin-top:8px;opacity:0.7;">Sit tight &mdash; the facilitator will move things along shortly.</p>
+      <div id="tv-feedback-form" class="feedback-form">
+        <div class="fb-done-overlay">
+          <div class="fb-done-check">&#x2705;</div>
+          <div class="fb-done-text">Thanks for your feedback!</div>
+          <div class="fb-done-sub">Your responses have been recorded</div>
+        </div>
+        <div class="fb-body">
+          <div class="fb-header">
+            <h3>Round Feedback</h3>
+            <span class="fb-badge">optional</span>
+          </div>
+          <div class="fb-q">
+            <label>How confident are you in your strategy?</label>
+            <div class="fb-bubbles" id="fb-strategy-confidence" data-key="strategy_confidence">
+              <span class="fb-b" data-val="1" onclick="fbSelect(this)">1</span>
+              <span class="fb-b" data-val="2" onclick="fbSelect(this)">2</span>
+              <span class="fb-b" data-val="3" onclick="fbSelect(this)">3</span>
+              <span class="fb-b" data-val="4" onclick="fbSelect(this)">4</span>
+              <span class="fb-b" data-val="5" onclick="fbSelect(this)">5</span>
+            </div>
+            <div class="fb-labels"><span>Not at all</span><span>Very confident</span></div>
+          </div>
+          <div class="fb-q">
+            <label>What was hardest this round?</label>
+            <div class="fb-options" id="fb-hardest">
+              <span class="fb-opt" data-val="deciding_invest" onclick="fbOptSelect(this)">Deciding where to invest</span>
+              <span class="fb-opt" data-val="choosing_segment" onclick="fbOptSelect(this)">Choosing a segment</span>
+              <span class="fb-opt" data-val="budget" onclick="fbOptSelect(this)">Staying within budget</span>
+              <span class="fb-opt" data-val="team_agreement" onclick="fbOptSelect(this)">Agreeing as a team</span>
+            </div>
+          </div>
+          <div class="fb-q fb-comment-wrap">
+            <label>Questions or comments?</label>
+            <textarea id="fb-comment" rows="2" placeholder="Anything you'd like help with, found interesting, or want to flag..."></textarea>
+          </div>
+          <div class="fb-footer">
+            <button id="fb-submit-btn" class="btn-small" onclick="submitFeedback()">Submit Feedback</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tv-reveal" class="card hidden" style="border-width: 2px;">
+      <h3>All Teams -- Strategy Canvas</h3>
+      <div class="chart-container" style="height: 350px;"><canvas id="tv-reveal-chart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Your Strategy Canvas</h3>
+        <label id="tv-prev-toggle" class="hidden" style="font-size:0.75rem;cursor:pointer;text-transform:uppercase;letter-spacing:0.06em;color:#444;user-select:none;">
+          <input type="checkbox" id="tv-show-prev" onchange="refreshMiniCanvas()" style="margin-right:4px;cursor:pointer;"> Show Round <span id="tv-prev-round-num"></span>
+        </label>
+      </div>
+      <div class="chart-container"><canvas id="tv-canvas-chart"></canvas></div>
+    </div>
+    <div class="card"><h3>Leaderboard</h3><div id="tv-leaderboard"></div></div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN LOGIN ==================== -->
+<div id="admin-login" class="hidden">
+  <div class="admin-container" style="max-width: 360px; margin-top: 80px;">
+    <div class="card">
+      <h3>Admin access</h3>
+      <p style="color:#444; font-size: 0.9rem; margin-bottom: 16px;">Enter the admin password to continue.</p>
+      <form id="admin-login-form" onsubmit="return submitAdminLogin(event)">
+        <input type="password" id="admin-password" placeholder="Password" autocomplete="current-password" style="width: 100%; padding: 10px 12px; margin-bottom: 12px; border: 1px solid #e0e0dc; border-radius: 6px; font: inherit;" />
+        <p id="admin-login-error" class="hidden" style="color: #c00; font-size: 0.85rem; margin-bottom: 8px;"></p>
+        <button type="submit" class="btn-success" style="width: 100%;">Enter</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN VIEW ==================== -->
+<div id="admin-view" class="hidden">
+  <div class="admin-container">
+    <div class="status-bar">
+      <div><strong>Admin Console</strong></div>
+      <div id="admin-round-badge" class="round-badge">Lobby</div>
+      <div id="admin-timer" class="timer hidden" style="display:none;"></div>
+      <div id="admin-submissions" style="display:none;">0 / 0 submitted</div>
+    </div>
+
+    <div id="admin-progress" class="admin-progress"></div>
+
+    <div class="collapsible-toggle" onclick="toggleCollapsible('admin-ref')">
+      <span>Game Flow &amp; Scoring Reference</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div id="admin-ref" class="collapsible-content">
+      <div class="inner">
+        <div class="admin-ref-section">
+          <h4>Game Flow Timeline</h4>
+          <div class="flow-step"><span class="step-num">01.</span><span class="step-text"><strong>Start Round 1</strong> -- students make initial allocation (go with gut)</span></div>
+          <div class="flow-step"><span class="step-num">02.</span><span class="step-text"><strong>End Round 1</strong> -- results calculated, analysis shown</span></div>
+          <div class="flow-step"><span class="step-num">03.</span><span class="step-text"><strong>Reveal Canvases</strong> -- push all strategy canvases to student screens. Discussion moment.</span></div>
+          <div class="flow-step"><span class="step-num">04.</span><span class="step-text"><strong>Start Round 2</strong> -- students adjust based on what they saw</span></div>
+          <div class="flow-step"><span class="step-num">05.</span><span class="step-text"><strong>End Round 2</strong> -- results + analysis. Discuss shifts.</span></div>
+          <div class="flow-step"><span class="step-num">06.</span><span class="step-text"><strong>Trigger Market Shock</strong> -- EU AI Regulation. Privacy weights spike for all segments.</span></div>
+          <div class="flow-step"><span class="step-num">07.</span><span class="step-text"><strong>Start Round 3</strong> -- students react to the shock</span></div>
+          <div class="flow-step"><span class="step-num">08.</span><span class="step-text"><strong>End Round 3</strong> -- final results. Debrief with framework connections.</span></div>
+        </div>
+        <div class="admin-ref-section">
+          <h4>Scoring Rules</h4>
+          <ul>
+            <li><strong>Fit score</strong> = weighted dot product of allocation x segment preferences (higher = better match)</li>
+            <li><strong>Price penalty</strong> = more points spent = higher price. Price-sensitive segments (Freelancers 0.8, Students 0.9) are hurt more.</li>
+            <li><strong>Focus bonus</strong> = +10% if you target the same segment as last round (loyalty)</li>
+            <li><strong>Divergence bonus</strong> = up to +15% for unique positioning (low cosine similarity to competitors in same segment)</li>
+            <li><strong>Revenue</strong> = customers won x segment willingness-to-pay x price multiplier</li>
+          </ul>
+        </div>
+        <div class="admin-ref-section">
+          <h4>Segment Weights (what they care about, 1-5)</h4>
+          <ul>
+            <li><strong>Freelancers:</strong> Ease of Use(5), Community(4), AI Quality(2), Integrations(2) | WTP: $30 | Price-sensitive: 0.8</li>
+            <li><strong>Enterprise:</strong> Privacy(5), Support(4), Integrations(4), Customization(3) | WTP: $120 | Price-sensitive: 0.2</li>
+            <li><strong>Students:</strong> AI Quality(4), Ease of Use(4), Community(3) | WTP: $15 | Price-sensitive: 0.9</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Warmup admin controls -->
+    <div id="admin-warmup-panel" class="card" style="margin-bottom:16px;">
+      <h3>Warm-up Controls</h3>
+      <div class="admin-phase-bar">
+        <span class="phase-label" id="admin-wu-label">Ready to start warm-up</span>
+        <span class="phase-subs" id="admin-wu-subs"></span>
+      </div>
+      <div class="admin-actions" id="admin-wu-actions">
+        <button id="awu-next" class="btn-success btn-small" onclick="adminWarmupNext()">Start Warm-up</button>
+        <button id="awu-game" class="btn-success btn-small hidden" onclick="adminStartGame()">Start Game &rarr;</button>
+        <span class="spacer"></span>
+        <button id="awu-skip" class="btn-small" onclick="adminStartGame()" style="font-size:0.68rem;opacity:0.6;">Skip to Game</button>
+        <button class="btn-danger btn-small" onclick="adminResetWarmup()">Reset Warm-up</button>
+      </div>
+      <div id="admin-wu-responses" style="margin-top:10px;font-size:0.78rem;color:#555;"></div>
+    </div>
+
+    <div class="admin-grid">
+      <div class="card">
+        <h3>Game Controls</h3>
+
+        <div class="admin-phase-bar" id="admin-phase-bar">
+          <span class="phase-label" id="admin-phase-label">Lobby</span>
+          <span class="phase-subs" id="admin-phase-subs"></span>
+          <span class="phase-timer" id="admin-phase-timer"></span>
+        </div>
+
+        <div class="admin-actions" id="admin-actions">
+          <button id="abtn-start" class="btn-success btn-small" onclick="adminStartRound()">Start Round 1</button>
+          <button id="abtn-end" class="btn-small hidden" onclick="adminEndRound()">End Round</button>
+          <button id="abtn-reveal" class="btn-small hidden" onclick="adminReveal()">Reveal Canvases</button>
+          <button id="abtn-shock" class="btn-warning btn-small hidden" onclick="adminTriggerShock()">Market Shock</button>
+          <button id="abtn-skip-shock" class="btn-small hidden" onclick="adminSkipShock()">Skip Shock</button>
+          <span class="spacer"></span>
+          <button id="abtn-simulate" class="btn-small" onclick="adminSimulate()" style="font-size:0.68rem;opacity:0.6;">Simulate 7 Teams</button>
+          <button class="btn-danger btn-small" onclick="adminResetGame()">Reset Game</button>
+          <button class="btn-danger btn-small" onclick="adminReset()" style="font-size:0.68rem;opacity:0.6;">Reset All</button>
+        </div>
+
+        <div class="admin-teams-live" id="admin-teams-live">
+          <div class="atl-header" id="admin-teams-header">Teams (0)</div>
+          <div id="admin-team-list"></div>
+        </div>
+        <div id="admin-feedback-summary" class="hidden" style="margin-top:14px;border-top:1px solid #e0e0e0;padding-top:12px;"></div>
+      </div>
+      <div class="card"><h3>Leaderboard</h3><div id="admin-leaderboard"></div></div>
+      <div class="card full-width"><h3>All Strategy Canvases</h3><div class="chart-container" style="height: 400px;"><canvas id="admin-canvas-chart"></canvas></div></div>
+      <div id="admin-analysis" class="analysis-card full-width hidden"><h3>Round Analysis</h3><div id="admin-analysis-content"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PRESENTER VIEW ==================== -->
+<div id="presenter-view" class="hidden">
+  <div class="presenter-container">
+    <div class="presenter-status">
+      <span class="ps-phase" id="ps-phase">Lobby</span>
+      <span id="ps-subs" style="opacity:0.6;"></span>
+      <span class="ps-timer" id="ps-timer"></span>
+    </div>
+
+    <div id="ps-hands"></div>
+
+    <div id="ps-warmup" class="hidden" style="margin-bottom:20px;">
+      <div id="ps-wu-title" class="warmup-title" style="text-align:center;margin-bottom:4px;"></div>
+      <div id="ps-wu-subs" style="text-align:center;font-size:0.82rem;color:#888;margin-bottom:16px;"></div>
+      <div id="ps-wu-results" class="wu-results"></div>
+    </div>
+
+    <div class="presenter-grid">
+      <div class="card"><h3>Leaderboard</h3><div id="ps-leaderboard"></div></div>
+      <div class="card">
+        <h3 id="ps-teams-title">Teams</h3>
+        <div id="ps-team-list"></div>
+      </div>
+      <div class="card full-width"><h3>Strategy Canvases</h3><div class="chart-container" style="height: 400px;"><canvas id="ps-canvas-chart"></canvas></div></div>
+      <div id="ps-shock" class="shock-banner hidden full-width"><h3 id="ps-shock-headline"></h3><p id="ps-shock-desc"></p></div>
+      <div id="ps-analysis" class="analysis-card full-width hidden">
+        <h3 id="ps-analysis-title">Round Analysis</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+          <div><div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#444;margin-bottom:8px;font-weight:600;">Revenue This Round</div><div class="chart-container" style="height:220px;"><canvas id="ps-revenue-chart"></canvas></div></div>
+          <div><div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#444;margin-bottom:8px;font-weight:600;">Segment Distribution</div><div class="chart-container" style="height:220px;"><canvas id="ps-segment-chart"></canvas></div></div>
+        </div>
+        <div id="ps-analysis-content"></div>
+      </div>
+      <div id="ps-feedback" class="card full-width hidden">
+        <h3>Team Pulse</h3>
+        <div id="ps-feedback-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GAME OVER ==================== -->
+<div id="game-over" class="hidden">
+  <canvas id="confetti-canvas"></canvas>
+  <div class="go-inner">
+    <div class="go-title go-animate">Game Over</div>
+    <div id="go-winner-line" class="go-headline go-animate go-animate-delay-1"></div>
+    <div id="go-podium" class="podium go-animate go-animate-delay-2"></div>
+    <div class="go-lb go-animate go-animate-delay-3">
+      <h3>Final Standings</h3>
+      <div id="go-leaderboard"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let isAdmin = window.location.pathname.endsWith('/admin');
+let isPresenter = window.location.pathname.endsWith('/presenter');
+let teamId = null, teamName = null, ws = null, config = null;
+let anonId = null;
+let selectedSegment = null, myChart = null, adminChart = null, revealChart = null, presenterChart = null, currentState = null;
+let timerInterval = null, serverTimeOffset = 0;
+let adminTimerInterval = null;
+const TEAM_COLORS = ['#d00','#00d','#080','#d80','#808','#088','#a40','#888','#d08','#0a8','#a0d','#da0','#0da','#80d','#d0a'];
+function esc(s) { const d = document.createElement('div'); d.appendChild(document.createTextNode(s)); return d.innerHTML; }
+function segLabel(name, segment) { return segment ? `${esc(name)} \u2192 ${config.segments[segment]?.name || segment}` : esc(name); }
+
+function getAnonId() {
+  let id = localStorage.getItem('sca_anon_id');
+  if (!id) {
+    id = 'anon_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem('sca_anon_id', id);
+  }
+  return id;
+}
+
+async function init() {
+  const dateEl = document.getElementById('session-date');
+  if (dateEl) {
+    const d = new Date();
+    dateEl.textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  const res = await fetch('/api/config');
+  config = await res.json();
+  if (isPresenter) {
+    document.getElementById('intro').classList.add('hidden');
+    const checkRes = await fetch('/api/admin/check', { credentials: 'include' });
+    if (checkRes.ok) {
+      document.getElementById('presenter-view').classList.remove('hidden');
+      connectWS('presenter');
+    } else {
+      document.getElementById('admin-login').classList.remove('hidden');
+    }
+  } else if (isAdmin) {
+    document.getElementById('session-header').classList.add('hidden');
+    document.getElementById('intro').classList.add('hidden');
+    const checkRes = await fetch('/api/admin/check', { credentials: 'include' });
+    if (checkRes.ok) {
+      document.getElementById('admin-view').classList.remove('hidden');
+      connectWS('admin');
+    } else {
+      document.getElementById('admin-login').classList.remove('hidden');
+    }
+  } else {
+    buildBubbles();
+    buildSegments();
+    loadPreviousAlloc();
+
+    // Check if already joined as a team
+    try {
+      const stored = JSON.parse(localStorage.getItem('sca_team') || 'null');
+      if (stored && stored.id) {
+        const checkRes = await fetch(`/api/team/${stored.id}`);
+        if (checkRes.ok) {
+          teamId = stored.id;
+          teamName = stored.name;
+          document.getElementById('tv-team-name').textContent = teamName;
+          document.getElementById('intro').classList.add('hidden');
+          connectWS(teamId);
+          return;
+        } else {
+          localStorage.removeItem('sca_team');
+          localStorage.removeItem('sca_prev');
+          previousAllocation = null;
+          previousRound = 0;
+        }
+      }
+    } catch(e) { localStorage.removeItem('sca_team'); localStorage.removeItem('sca_prev'); previousAllocation = null; previousRound = 0; }
+
+    // Not a team yet — connect anonymously for warmup
+    anonId = getAnonId();
+    document.getElementById('intro').classList.add('hidden');
+    document.getElementById('warmup-view').classList.remove('hidden');
+    connectWS(anonId);
+  }
+}
+
+async function submitAdminLogin(e) {
+  e.preventDefault();
+  const input = document.getElementById('admin-password');
+  const errEl = document.getElementById('admin-login-error');
+  errEl.classList.add('hidden');
+  const res = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ password: input.value.trim() })
+  });
+  if (res.ok) {
+    location.reload();
+  } else {
+    errEl.textContent = 'Invalid password. Try again.';
+    errEl.classList.remove('hidden');
+  }
+  return false;
+}
+
+function goToStep(step) {
+  document.getElementById('intro').classList.add('hidden');
+  for (let i = 1; i <= 3; i++) document.getElementById(`briefing-${i}`).classList.add('hidden');
+  document.getElementById(`briefing-${step}`).classList.remove('hidden');
+}
+function goToLobby() {
+  document.getElementById('briefing-3').classList.add('hidden');
+  document.getElementById('lobby').classList.remove('hidden');
+  fetchTakenNames();
+}
+function toggleCollapsible(id) {
+  const content = document.getElementById(id);
+  const toggle = content.previousElementSibling;
+  content.classList.toggle('open');
+  toggle.classList.toggle('open');
+}
+
+const TEAM_NAMES = [
+  'Blue Ocean', 'First Movers', 'Pivot Kings', 'Market Sharks',
+  'Cash Cows', 'Growth Hackers', 'The Disruptors', 'Profit Margin',
+  'Value Chain', 'Brand Builders', 'The Unicorns', 'Exit Strategy',
+  'Lean Machine', 'Scale Up', 'The Monopoly', 'Burn Rate',
+  'Revenue Rebels', 'Supply Siders', 'Demand Drivers', 'The Founders',
+  'Agile Eagles', 'The Synergy', 'Cost Leaders', 'Niche Hunters',
+  'The Incumbents', 'Wild Cards', 'Price Fighters', 'The Underdogs',
+  'ROI Runners', 'The Strategists', 'Margin Call', 'Bear Market',
+  'Bull Run', 'The Analysts', 'Portfolio Punks', 'Equity Crew',
+  'Venture Force', 'Capital Gains', 'The Board Room', 'Deal Breakers',
+];
+let nameIndex = Math.floor(Math.random() * TEAM_NAMES.length);
+let takenNames = new Set();
+async function fetchTakenNames() {
+  try { const r = await fetch('/api/team-names'); const d = await r.json(); takenNames = new Set((d.names||[]).map(n => n.toLowerCase())); } catch(e) {}
+}
+function generateTeamName() {
+  const input = document.getElementById('team-name-input');
+  const available = TEAM_NAMES.filter(n => !takenNames.has(n.toLowerCase()));
+  if (available.length === 0) { input.value = TEAM_NAMES[nameIndex % TEAM_NAMES.length]; nameIndex++; }
+  else { input.value = available[nameIndex % available.length]; nameIndex++; }
+  input.focus();
+  input.classList.add('name-pop');
+  setTimeout(() => input.classList.remove('name-pop'), 300);
+}
+
+async function joinGame() {
+  const input = document.getElementById('team-name-input');
+  const name = input.value.trim();
+  if (!name) return;
+  const res = await fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  teamId = data.team_id;
+  teamName = data.name;
+  try { localStorage.setItem('sca_team', JSON.stringify({ id: teamId, name: teamName })); } catch(e) {}
+  document.getElementById('tv-team-name').textContent = teamName;
+  document.getElementById('lobby').classList.add('hidden');
+  document.getElementById('intro').classList.add('hidden');
+  // Close anon WS if still open, reconnect as team
+  if (ws) { ws.close(); ws = null; }
+  connectWS(teamId);
+}
+
+let wsRetryDelay = 1000, wsConnBanner = null;
+function showConnectionBanner(show) {
+  if (!wsConnBanner) {
+    wsConnBanner = document.createElement('div');
+    wsConnBanner.style.cssText = 'position:fixed;top:0;left:0;right:0;padding:8px;background:#1a1a1a;color:#fafaf8;text-align:center;font-weight:600;z-index:9999;font-size:12px;font-family:IBM Plex Mono,monospace;text-transform:uppercase;letter-spacing:0.1em;';
+    wsConnBanner.textContent = 'Reconnecting to server...';
+    document.body.prepend(wsConnBanner);
+  }
+  wsConnBanner.style.display = show ? 'block' : 'none';
+}
+function connectWS(id) {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws/${id}`);
+  ws.onopen = () => { wsRetryDelay = 1000; showConnectionBanner(false); };
+  ws.onmessage = (event) => { handleMessage(JSON.parse(event.data)); };
+  ws.onclose = () => { showConnectionBanner(true); setTimeout(() => connectWS(id), wsRetryDelay); wsRetryDelay = Math.min(wsRetryDelay * 1.5, 10000); };
+  ws.onerror = () => {};
+}
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'state_update':
+      currentState = msg.data;
+      if (msg.data.theme) applyTheme(msg.data.theme);
+      if (isPresenter) { renderWarmupPresenter(msg.data); renderPresenter(msg.data); }
+      else if (isAdmin) { renderAdminProgress(msg.data); renderWarmupAdmin(msg.data); renderAdmin(msg.data); }
+      else { renderWarmupTeam(msg.data); renderTeam(msg.data); }
+      break;
+    case 'round_start': onRoundStart(msg.data); break;
+    case 'round_result': onRoundResult(msg.data); break;
+    case 'market_shock': onMarketShock(msg.data); break;
+    case 'reveal': if (isPresenter) onPresenterReveal(msg.data); else onReveal(msg.data); break;
+    case 'round_analysis': if (isPresenter) onPresenterAnalysis(msg.data); else onRoundAnalysis(msg.data); break;
+    case 'hand_raise': onHandRaise(msg.data); break;
+    case 'theme': applyTheme(msg.data.theme); break;
+  }
+}
+
+function applyTheme(theme) {
+  document.body.classList.toggle('workshop', theme === 'workshop');
+}
+function onHandRaise(data) {
+  if (isPresenter) {
+    if (data.hand_raised) presenterHandsData[data.team_id] = data.name;
+    else delete presenterHandsData[data.team_id];
+    renderPresenterHands();
+  }
+  if (isAdmin && currentState) {
+    if (currentState.teams_detail && currentState.teams_detail[data.team_id]) {
+      currentState.teams_detail[data.team_id].hand_raised = data.hand_raised;
+    }
+    renderAdmin(currentState);
+  }
+}
+
+let allocations = {}, previousAllocation = null, previousRound = 0;
+function savePreviousAlloc() {
+  try { localStorage.setItem('sca_prev', JSON.stringify({ alloc: previousAllocation, round: previousRound })); } catch(e) {}
+}
+function loadPreviousAlloc() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('sca_prev') || 'null');
+    if (stored && stored.alloc) { previousAllocation = stored.alloc; previousRound = stored.round || 0; }
+  } catch(e) {}
+}
+function buildBubbles() {
+  const container = document.getElementById('tv-sliders');
+  config.activities.forEach(act => {
+    allocations[act.id] = 0;
+    const row = document.createElement('div');
+    row.className = 'activity-row';
+    let bh = '';
+    for (let v = 0; v <= config.max_per_activity; v++) bh += `<span class="bubble${v===0?' selected':''}" data-val="${v}" onclick="selectBubble('${act.id}',${v})">${v}</span>`;
+    row.innerHTML = `<span class="act-label">${act.name}</span><div class="act-bubbles" id="bubbles-${act.id}">${bh}</div>`;
+    container.appendChild(row);
+  });
+}
+function selectBubble(actId, val) {
+  const total = Object.values(allocations).reduce((a,b) => a+b, 0) - allocations[actId] + val;
+  if (total > config.max_points) return;
+  allocations[actId] = val;
+  updateBubbleUI();
+}
+function updateBubbleUI() {
+  const total = Object.values(allocations).reduce((a,b) => a+b, 0);
+  config.activities.forEach(act => {
+    const cur = allocations[act.id];
+    document.getElementById(`bubbles-${act.id}`).querySelectorAll('.bubble').forEach(b => {
+      const v = parseInt(b.dataset.val);
+      b.classList.remove('selected','disabled');
+      if (v === cur) b.classList.add('selected');
+      else if (total - cur + v > config.max_points) b.classList.add('disabled');
+    });
+  });
+  document.getElementById('tv-budget-used').textContent = total;
+  const fill = document.getElementById('tv-budget-fill');
+  fill.style.width = Math.min((total/config.max_points)*100, 100) + '%';
+  fill.className = 'budget-fill' + (total > config.max_points ? ' over' : '');
+  document.getElementById('tv-submit-btn').disabled = total > config.max_points;
+}
+function buildSegments() {
+  const container = document.getElementById('tv-segments');
+  Object.entries(config.segments).forEach(([id, seg]) => {
+    const card = document.createElement('div');
+    card.className = 'segment-card'; card.id = `seg-${id}`;
+    card.onclick = () => selectSegment(id);
+    card.innerHTML = `<div class="seg-name">${seg.name}</div><div class="seg-desc">${seg.description}</div>`;
+    container.appendChild(card);
+  });
+}
+function selectSegment(id) {
+  selectedSegment = id;
+  document.querySelectorAll('.segment-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById(`seg-${id}`).classList.add('selected');
+}
+function updateBudget() { updateBubbleUI(); }
+
+async function submitAllocation() {
+  if (!selectedSegment) { alert('Please select a target customer segment'); return; }
+  const allocation = {}; let total = 0;
+  config.activities.forEach(act => { allocation[act.id] = allocations[act.id] || 0; total += allocation[act.id]; });
+  if (total > config.max_points) { alert('Over budget!'); return; }
+  const segName = config.segments[selectedSegment]?.name || selectedSegment;
+  if (total < 10 && !confirm(`You're only using ${total}/20 points. Submit anyway?`)) return;
+  if (!confirm(`Submit: ${segName} with ${total}/20 points?`)) return;
+  previousAllocation = { ...allocation };
+  previousRound = currentState ? currentState.round : 0;
+  savePreviousAlloc();
+  const res = await fetch('/api/submit', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({team_id:teamId, allocation, segment:selectedSegment}) });
+  const data = await res.json();
+  if (data.error) { alert(data.error); return; }
+  document.getElementById('tv-controls').classList.add('hidden');
+  document.getElementById('tv-waiting').classList.remove('hidden');
+  updateMiniCanvas(allocation);
+}
+
+function startTimer(startTime, duration) {
+  stopTimer();
+  const timerId = isAdmin ? 'admin-timer' : 'tv-timer';
+  const el = document.getElementById(timerId);
+  el.classList.remove('hidden', 'expired');
+  function tick() {
+    const now = Date.now() / 1000;
+    const elapsed = now - startTime;
+    const remaining = Math.max(0, Math.ceil(duration - elapsed));
+    const min = Math.floor(remaining / 60);
+    const sec = remaining % 60;
+    el.textContent = `${min}:${String(sec).padStart(2, '0')}`;
+    if (remaining <= 0) {
+      el.classList.add('expired');
+      el.textContent = '0:00 — TIME';
+      clearInterval(timerInterval);
+      timerInterval = null;
+    } else if (remaining <= 60) {
+      el.classList.add('expired');
+    } else {
+      el.classList.remove('expired');
+    }
+  }
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  document.getElementById('tv-timer').classList.add('hidden');
+  document.getElementById('tv-timer').classList.remove('expired');
+  document.getElementById('admin-timer').classList.add('hidden');
+  document.getElementById('admin-timer').classList.remove('expired');
+}
+
+function onRoundStart(data) {
+  if (!isPresenter && data.round_start_time && data.round_duration) {
+    startTimer(data.round_start_time, data.round_duration);
+  }
+  if (isAdmin || isPresenter) return;
+  document.getElementById('tv-round-badge').textContent = `Round ${data.round} / ${data.total_rounds}`;
+  document.getElementById('tv-controls').classList.remove('hidden');
+  document.getElementById('tv-round-overlay').classList.add('hidden');
+  document.getElementById('tv-waiting').classList.add('hidden');
+  document.getElementById('tv-result').classList.add('hidden');
+  document.getElementById('tv-reveal').classList.add('hidden');
+  config.activities.forEach(act => { allocations[act.id] = previousAllocation ? (previousAllocation[act.id] || 0) : 0; });
+  updateBubbleUI();
+  if (data.round <= 1) {
+    selectedSegment = null;
+    document.querySelectorAll('.segment-card').forEach(c => c.classList.remove('selected'));
+  }
+  document.getElementById('tv-submit-btn').disabled = false;
+  resetFeedbackForm();
+}
+function onRoundResult(data) {
+  if (isAdmin || isPresenter) return;
+  const r = data.your_result;
+  document.getElementById('tv-result').classList.remove('hidden');
+  document.getElementById('tv-result-round').textContent = data.round;
+  document.getElementById('tv-result-revenue').textContent = (r.revenue||0).toLocaleString();
+  document.getElementById('tv-result-customers').textContent = (r.customers||0).toLocaleString();
+  document.getElementById('tv-result-share').textContent = r.market_share_pct||0;
+  document.getElementById('tv-score').textContent = (data.your_total||0).toLocaleString();
+}
+function onMarketShock(data) {
+  if (isPresenter) {
+    document.getElementById('ps-shock').classList.remove('hidden');
+    document.getElementById('ps-shock-headline').textContent = data.headline;
+    document.getElementById('ps-shock-desc').textContent = data.description;
+  } else if (!isAdmin) {
+    document.getElementById('tv-shock').classList.remove('hidden');
+    document.getElementById('tv-shock-headline').textContent = data.headline;
+    document.getElementById('tv-shock-desc').textContent = data.description;
+  }
+}
+function onReveal(data) {
+  if (isAdmin || !data.canvases || !data.canvases.length) return;
+  document.getElementById('tv-reveal').classList.remove('hidden');
+  const ctx = document.getElementById('tv-reveal-chart');
+  const labels = config.activities.map(a => a.name);
+  const datasets = data.canvases.map((team,i) => ({ label: segLabel(team.name,team.segment), data: config.activities.map(a => (team.allocation||{})[a.id]||0), borderColor: TEAM_COLORS[i%TEAM_COLORS.length], borderWidth: 2, pointRadius: 4, fill: false, tension: 0.1 }));
+  if (revealChart) revealChart.destroy();
+  revealChart = new Chart(ctx, { type:'line', data:{labels,datasets}, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{min:0,max:5,ticks:{stepSize:1,color:'#666'},grid:{color:'#e0e0dc'}}, x:{ticks:{color:'#666',font:{size:11,family:"'IBM Plex Mono',monospace"}},grid:{color:'#e0e0dc'}} }, plugins:{legend:{labels:{color:'#1a1a1a',font:{size:12,family:"'IBM Plex Mono',monospace"}}}} } });
+}
+function onRoundAnalysis(data) {
+  if (!isAdmin) return;
+  const container = document.getElementById('admin-analysis');
+  const content = document.getElementById('admin-analysis-content');
+  container.classList.remove('hidden');
+  const a = data.analysis; let html = '';
+  if (a.segment_distribution) { html += '<div class="analysis-section"><h4>Segment Distribution</h4><p>'; Object.entries(a.segment_distribution).forEach(([seg,names]) => { html += `<strong>${config.segments[seg]?.name||seg}:</strong> ${names.length>0?names.map(n=>esc(n)).join(', '):'<em>nobody</em>'}<br>`; }); html += '</p></div>'; }
+  if (a.insights && a.insights.length > 0) { html += '<div class="analysis-section"><h4>Key Insights</h4><div class="insight-cards">'; a.insights.forEach((ins, idx) => { const rot = ((idx % 3) - 1) * 0.8; html += `<div class="insight-card" style="--rot:${rot}deg"><span class="insight-num">${idx + 1}</span><p>${esc(ins)}</p></div>`; }); html += '</div></div>'; }
+  if (a.questions && a.questions.length > 0) { html += '<div class="analysis-section"><h4>Discussion Questions</h4>'; a.questions.forEach(q => { html += `<div class="discussion-q">${esc(q)}</div>`; }); html += '</div>'; }
+  content.innerHTML = html;
+}
+
+function renderTeam(state) {
+  if (state.mode === 'warmup') return;
+  if (!teamId) return;
+  document.getElementById('team-view').classList.remove('hidden');
+  if (state.phase==='lobby') {
+    document.getElementById('tv-round-badge').textContent = 'Waiting to start';
+    stopTimer();
+  } else if (state.phase==='finished') {
+    stopTimer();
+    if (!document.getElementById('game-over').classList.contains('hidden')) return;
+    showGameOver(state.leaderboard);
+    return;
+  } else {
+    document.getElementById('tv-round-badge').textContent = `Round ${state.round} / ${state.total_rounds}`;
+    if (state.phase==='playing' && state.round_start_time && state.round_duration && !timerInterval) {
+      startTimer(state.round_start_time, state.round_duration);
+    }
+  }
+
+  const overlay = document.getElementById('tv-round-overlay');
+  if (state.phase === 'playing') { overlay.classList.add('hidden'); }
+  else { overlay.classList.remove('hidden'); }
+
+  renderLeaderboard('tv-leaderboard', state.leaderboard, teamId);
+
+  if (state.your_history && state.your_history.length > 0) {
+    const last = state.your_history[state.your_history.length - 1];
+    if (!previousAllocation || previousRound !== last.round) {
+      previousAllocation = last.allocation;
+      previousRound = last.round;
+      savePreviousAlloc();
+    }
+    if (last.result && last.round === state.round && state.your_submitted) {
+      const r = last.result;
+      document.getElementById('tv-result').classList.remove('hidden');
+      document.getElementById('tv-result-round').textContent = last.round;
+      document.getElementById('tv-result-revenue').textContent = (r.revenue||0).toLocaleString();
+      document.getElementById('tv-result-customers').textContent = (r.customers||0).toLocaleString();
+      document.getElementById('tv-result-share').textContent = r.market_share_pct||0;
+    }
+  }
+
+  if (state.your_submitted) {
+    document.getElementById('tv-controls').classList.add('hidden');
+    document.getElementById('tv-waiting').classList.remove('hidden');
+    document.getElementById('tv-submit-btn').disabled = true;
+    const hasFb = !!state.your_feedback;
+    if (hasFb) {
+      feedbackSubmitted = true;
+      document.getElementById('tv-feedback-form').classList.add('submitted');
+    }
+    document.getElementById('tv-waiting-done').classList.toggle('hidden', !hasFb);
+    if (hasFb) {
+      document.getElementById('tv-waiting-msg').innerHTML = 'All done! Waiting for the facilitator<span class="dot-pulse"></span>';
+    } else {
+      document.getElementById('tv-waiting-msg').innerHTML = 'Strategy submitted. Waiting for other teams<span class="dot-pulse"></span>';
+    }
+    if (state.your_allocation) {
+      config.activities.forEach(act => { allocations[act.id] = state.your_allocation[act.id] || 0; });
+      updateBubbleUI();
+      if (state.your_segment) selectSegment(state.your_segment);
+      updateMiniCanvas(state.your_allocation, state.market_average);
+    } else if (state.market_average && Object.keys(state.market_average).length > 0) {
+      updateMiniCanvas(null, state.market_average);
+    }
+  } else if (state.phase === 'playing') {
+    document.getElementById('tv-controls').classList.remove('hidden');
+    document.getElementById('tv-waiting').classList.add('hidden');
+    document.getElementById('tv-submit-btn').disabled = false;
+    document.getElementById('tv-waiting-done').classList.add('hidden');
+    const allZero = config.activities.every(act => allocations[act.id] === 0);
+    if (allZero && previousAllocation) {
+      config.activities.forEach(act => { allocations[act.id] = previousAllocation[act.id] || 0; });
+      updateBubbleUI();
+    }
+    if (state.market_average && Object.keys(state.market_average).length > 0) updateMiniCanvas(null, state.market_average);
+  } else {
+    document.getElementById('tv-controls').classList.remove('hidden');
+    document.getElementById('tv-waiting').classList.add('hidden');
+    document.getElementById('tv-submit-btn').disabled = true;
+    if (state.market_average && Object.keys(state.market_average).length > 0) updateMiniCanvas(null, state.market_average);
+  }
+
+  if (state.shock_active && state.shock_headline) {
+    document.getElementById('tv-shock').classList.remove('hidden');
+    document.getElementById('tv-shock-headline').textContent = state.shock_headline;
+    document.getElementById('tv-shock-desc').textContent = state.shock_description;
+  } else if (!state.shock_active) {
+    document.getElementById('tv-shock').classList.add('hidden');
+  }
+
+  if (state.your_score !== undefined) {
+    document.getElementById('tv-score').textContent = state.your_score.toLocaleString();
+  }
+}
+function renderLeaderboard(containerId, leaderboard, highlightId) {
+  document.getElementById(containerId).innerHTML = leaderboard.map((entry,i) => `<div class="lb-row ${entry.id===highlightId?'you':''}"><span class="lb-rank">${String(i+1).padStart(2,'0')}.</span><span class="lb-name">${esc(entry.name)}${entry.id===highlightId?' (you)':''}</span><span class="lb-score">$${entry.score.toLocaleString()}</span></div>`).join('');
+}
+function renderAdmin(state) {
+  const phase = state.phase;
+  const round = state.round || 0;
+  const total = state.total_rounds || 0;
+
+  const adminGrid = document.querySelector('.admin-grid');
+  const adminRefToggle = document.getElementById('admin-view')?.querySelector('.collapsible-toggle');
+  const adminRefBody = document.getElementById('admin-ref');
+  if (state.mode === 'warmup') {
+    adminGrid.style.display = 'none';
+    if (adminRefToggle) adminRefToggle.style.display = 'none';
+    if (adminRefBody) adminRefBody.style.display = 'none';
+    document.getElementById('admin-round-badge').textContent = 'Warm-up';
+    return;
+  }
+  adminGrid.style.display = '';
+  if (adminRefToggle) adminRefToggle.style.display = '';
+  if (adminRefBody) adminRefBody.style.display = '';
+
+  document.getElementById('admin-round-badge').textContent =
+    phase === 'lobby' ? 'Lobby' : phase === 'finished' ? 'Game Over' : `Round ${round} / ${total}`;
+
+  // Phase bar
+  const phaseLabel = document.getElementById('admin-phase-label');
+  const phaseSubs = document.getElementById('admin-phase-subs');
+  const phaseTimer = document.getElementById('admin-phase-timer');
+
+  if (phase === 'lobby') {
+    phaseLabel.textContent = state.teams_total > 0 ? `Lobby \u2014 ${state.teams_total} team${state.teams_total!==1?'s':''} joined` : 'Waiting for teams to join';
+    phaseSubs.textContent = '';
+    phaseTimer.textContent = '';
+  } else if (phase === 'playing') {
+    phaseLabel.textContent = `Round ${round} of ${total} \u2014 In Progress`;
+    phaseSubs.textContent = `${state.teams_submitted}/${state.teams_total} submitted`;
+    if (state.round_start_time && state.round_duration) {
+      const remaining = Math.max(0, Math.ceil(state.round_duration - (Date.now()/1000 - state.round_start_time)));
+      const m = Math.floor(remaining/60), s = remaining%60;
+      phaseTimer.textContent = `${m}:${String(s).padStart(2,'0')}`;
+      phaseTimer.classList.toggle('expired', remaining <= 60);
+      if (!adminTimerInterval) startAdminPhaseTimer(state.round_start_time, state.round_duration);
+    }
+  } else if (phase === 'reveal' || phase === 'shock') {
+    phaseLabel.textContent = `Round ${round} of ${total} \u2014 ${phase === 'shock' ? 'Shock Active' : 'Round Ended'}`;
+    phaseSubs.textContent = state.teams_submitted === state.teams_total ? 'All submitted' : `${state.teams_submitted}/${state.teams_total} submitted`;
+    phaseTimer.textContent = '';
+    stopAdminPhaseTimer();
+  } else if (phase === 'finished') {
+    phaseLabel.textContent = `Game Over \u2014 ${total} rounds complete`;
+    phaseSubs.textContent = '';
+    phaseTimer.textContent = '';
+    stopAdminPhaseTimer();
+  }
+
+  // Show/hide action buttons based on phase
+  const btnStart = document.getElementById('abtn-start');
+  const btnEnd = document.getElementById('abtn-end');
+  const btnReveal = document.getElementById('abtn-reveal');
+  const btnShock = document.getElementById('abtn-shock');
+  const btnSkipShock = document.getElementById('abtn-skip-shock');
+
+  btnStart.classList.add('hidden');
+  btnEnd.classList.add('hidden');
+  btnReveal.classList.add('hidden');
+  btnShock.classList.add('hidden');
+  btnSkipShock.classList.add('hidden');
+
+  if (phase === 'lobby') {
+    btnStart.classList.remove('hidden');
+    btnStart.textContent = 'Start Round 1';
+  } else if (phase === 'playing') {
+    btnEnd.classList.remove('hidden');
+    btnEnd.textContent = `End Round ${round}`;
+  } else if (phase === 'reveal') {
+    btnReveal.classList.remove('hidden');
+    btnStart.classList.remove('hidden');
+    btnStart.textContent = `Start Round ${round + 1}`;
+    if (!state.shock_active && round >= 2 && round < total) {
+      btnShock.classList.remove('hidden');
+      btnSkipShock.classList.remove('hidden');
+    }
+  } else if (phase === 'shock') {
+    btnStart.classList.remove('hidden');
+    btnStart.textContent = `Start Round ${round + 1}`;
+  }
+
+  // Team list with submission status
+  const teamsHeader = document.getElementById('admin-teams-header');
+  const teamList = document.getElementById('admin-team-list');
+  if (state.teams_detail) {
+    const entries = Object.values(state.teams_detail);
+    const subCount = entries.filter(t => t.submitted).length;
+    teamsHeader.textContent = phase === 'playing'
+      ? `Teams \u2014 ${subCount}/${entries.length} submitted`
+      : `Teams (${entries.length})`;
+    const handsUp = entries.filter(t => t.hand_raised).length;
+    if (handsUp > 0) teamsHeader.textContent += ` \u2014 ${handsUp} \u270B`;
+    teamList.innerHTML = entries.map(t => {
+      const done = t.submitted;
+      const seg = t.segment ? (config.segments[t.segment]?.name || t.segment) : '';
+      const tag = done ? (seg ? seg : 'Submitted') : (phase === 'playing' ? 'Waiting...' : '');
+      const hand = t.hand_raised ? ' \u270B' : '';
+      const fb = t.feedback;
+      const fbTitle = fb ? [fb.strategy_confidence!=null?`Strategy: ${fb.strategy_confidence}/5`:'',fb.segment_confidence!=null?`Segment: ${fb.segment_confidence}/5`:'',fb.agreement!=null?`Agreement: ${fb.agreement}/5`:'',fb.comment?'Comment: '+esc(fb.comment):''].filter(Boolean).join(', ') : '';
+      const fbBadge = fb ? `<span style="font-size:0.6rem;opacity:0.7;margin-left:4px;" title="${fbTitle}">📝</span>` : '';
+      return `<div class="admin-team-row"${t.hand_raised ? ' style="background:#fef9ef;"' : ''}>
+        <span class="atr-status${done ? ' done' : ''}"></span>
+        <span class="atr-name">${esc(t.name)}${hand}${fbBadge}</span>
+        <span class="atr-tag${done ? ' done' : ''}">${tag}</span>
+        <span class="lb-score" style="min-width:60px;text-align:right;">$${(t.score||0).toLocaleString()}</span>
+      </div>`;
+    }).join('');
+
+    renderAdminFeedbackSummary(entries);
+  }
+
+  renderLeaderboard('admin-leaderboard', state.leaderboard);
+  if (state.teams_detail) updateAdminCanvas(state.teams_detail);
+  if (state.round_analyses && state.round_analyses.length > 0) onRoundAnalysis(state.round_analyses[state.round_analyses.length-1]);
+}
+
+function renderAdminFeedbackSummary(teams) {
+  const container = document.getElementById('admin-feedback-summary');
+  if (!container) return;
+  const withFb = teams.filter(t => t.feedback);
+  if (withFb.length === 0) { container.classList.add('hidden'); return; }
+  container.classList.remove('hidden');
+
+  const avg = (key) => {
+    const vals = withFb.map(t => t.feedback[key]).filter(v => typeof v === 'number');
+    return vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1) : '-';
+  };
+  const hardestCounts = {};
+  const hardestLabels = {deciding_invest:'Deciding where to invest', choosing_segment:'Choosing a segment', budget:'Staying within budget', team_agreement:'Agreeing as a team'};
+  withFb.forEach(t => { if(t.feedback.hardest) hardestCounts[t.feedback.hardest] = (hardestCounts[t.feedback.hardest]||0)+1; });
+  const topHardest = Object.entries(hardestCounts).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>`${hardestLabels[k]||k} (${v})`).join(', ');
+
+  const comments = withFb.filter(t => t.feedback.comment).map(t => ({name: t.name, comment: t.feedback.comment}));
+
+  let html = `<div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#444;font-weight:600;margin-bottom:8px;">Round Feedback (${withFb.length}/${teams.length})</div>`;
+  html += `<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:0.78rem;margin-bottom:8px;">`;
+  html += `<div><span style="font-weight:600;">Strategy:</span> ${avg('strategy_confidence')}/5</div>`;
+  html += `<div><span style="font-weight:600;">Segment:</span> ${avg('segment_confidence')}/5</div>`;
+  html += `<div><span style="font-weight:600;">Agreement:</span> ${avg('agreement')}/5</div>`;
+  html += `</div>`;
+  if (topHardest) html += `<div style="font-size:0.75rem;margin-bottom:6px;"><span style="font-weight:600;">Hardest:</span> ${topHardest}</div>`;
+  if (comments.length > 0) {
+    html += `<div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#444;font-weight:600;margin:8px 0 4px;">Comments</div>`;
+    comments.forEach(c => {
+      html += `<div style="font-size:0.78rem;margin-bottom:4px;padding:6px 8px;background:#fafaf8;border-left:3px solid #1a1a1a;"><strong>${esc(c.name)}:</strong> ${esc(c.comment)}</div>`;
+    });
+  }
+  container.innerHTML = html;
+}
+
+let lastMiniCanvasArgs = { myAllocation: null, marketAvg: null };
+function refreshMiniCanvas() { updateMiniCanvas(lastMiniCanvasArgs.myAllocation, lastMiniCanvasArgs.marketAvg); }
+function updateMiniCanvas(myAllocation, marketAvg) {
+  lastMiniCanvasArgs = { myAllocation, marketAvg };
+  const ctx = document.getElementById('tv-canvas-chart');
+  const labels = config.activities.map(a => a.name);
+  const datasets = [];
+  if (myAllocation) datasets.push({ label:'Your Strategy', data:config.activities.map(a => myAllocation[a.id]||0), borderColor:'#1a1a1a', backgroundColor:'transparent', borderWidth:2, pointRadius:4, pointBackgroundColor:'#1a1a1a', fill:false });
+  if (marketAvg && Object.keys(marketAvg).length>0) datasets.push({ label:'Market Average', data:config.activities.map(a => marketAvg[a.id]||0), borderColor:'#999', borderDash:[5,5], borderWidth:1.5, pointRadius:3, pointBackgroundColor:'#999', fill:false });
+  const showPrev = document.getElementById('tv-show-prev')?.checked;
+  if (showPrev && previousAllocation) {
+    datasets.push({ label:`Round ${previousRound}`, data:config.activities.map(a => previousAllocation[a.id]||0), borderColor:'#bbb', borderDash:[4,4], borderWidth:1.5, pointRadius:3, pointBackgroundColor:'#bbb', fill:false });
+  }
+  // Show/hide toggle based on whether previous data exists
+  const toggleEl = document.getElementById('tv-prev-toggle');
+  if (toggleEl) {
+    if (previousAllocation) { toggleEl.classList.remove('hidden'); document.getElementById('tv-prev-round-num').textContent = previousRound; }
+    else { toggleEl.classList.add('hidden'); }
+  }
+  if (myChart) myChart.destroy();
+  myChart = new Chart(ctx, { type:'line', data:{labels,datasets}, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{min:0,max:5,ticks:{stepSize:1,color:'#666',font:{family:"'IBM Plex Mono',monospace"}},grid:{color:'#e0e0dc'}}, x:{ticks:{color:'#666',font:{family:"'IBM Plex Mono',monospace"}},grid:{color:'#e0e0dc'}} }, plugins:{legend:{labels:{color:'#1a1a1a',font:{family:"'IBM Plex Mono',monospace"}}}} } });
+}
+function updateAdminCanvas(teamsDetail) {
+  const ctx = document.getElementById('admin-canvas-chart');
+  const labels = config.activities.map(a => a.name);
+  const datasets = Object.values(teamsDetail).filter(t=>t.allocation).map((t,i) => ({ label:segLabel(t.name,t.segment), data:config.activities.map(a=>(t.allocation||{})[a.id]||0), borderColor:TEAM_COLORS[i%TEAM_COLORS.length], borderWidth:2, pointRadius:4, fill:false, tension:0.1 }));
+  if (adminChart) adminChart.destroy();
+  adminChart = new Chart(ctx, { type:'line', data:{labels,datasets}, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{min:0,max:5,ticks:{stepSize:1,color:'#666',font:{family:"'IBM Plex Mono',monospace"}},grid:{color:'#e0e0dc'}}, x:{ticks:{color:'#666',font:{size:11,family:"'IBM Plex Mono',monospace"}},grid:{color:'#e0e0dc'}} }, plugins:{legend:{labels:{color:'#1a1a1a',font:{size:12,family:"'IBM Plex Mono',monospace"}}}} } });
+}
+
+function showGameOver(leaderboard) {
+  document.getElementById('team-view').classList.add('hidden');
+  const goEl = document.getElementById('game-over');
+  goEl.classList.remove('hidden');
+  // Winner line
+  if (leaderboard.length > 0) {
+    document.getElementById('go-winner-line').textContent = leaderboard[0].name + ' wins';
+  }
+  // Podium: display order is 2nd, 1st, 3rd
+  const podiumEl = document.getElementById('go-podium');
+  const slots = [leaderboard[1], leaderboard[0], leaderboard[2]]; // 2nd, 1st, 3rd
+  const medals = ['2nd', '1st', '3rd'];
+  podiumEl.innerHTML = slots.map((team, i) => {
+    if (!team) return `<div class="podium-slot"><div class="podium-bar" style="height:${[100,140,80][i]}px"></div></div>`;
+    const isYou = team.id === teamId;
+    return `<div class="podium-slot">
+      <div class="podium-name">${esc(team.name)}${isYou ? ' (you)' : ''}</div>
+      <div class="podium-revenue">$${team.score.toLocaleString()}</div>
+      <div class="podium-bar"><span class="podium-medal">${medals[i]}</span></div>
+    </div>`;
+  }).join('');
+  // Full leaderboard
+  document.getElementById('go-leaderboard').innerHTML = leaderboard.map((entry, i) =>
+    `<div class="go-lb-row ${entry.id===teamId?'you':''}"><span class="go-lb-rank">${String(i+1).padStart(2,'0')}.</span><span class="go-lb-name">${esc(entry.name)}${entry.id===teamId?' (you)':''}</span><span class="go-lb-score">$${entry.score.toLocaleString()}</span></div>`
+  ).join('');
+  // Confetti
+  launchConfetti();
+}
+
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#d00','#00d','#080','#d80','#808','#088','#1a1a1a','#da0'];
+  const pieces = [];
+  for (let i = 0; i < 150; i++) {
+    pieces.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height,
+      w: Math.random() * 8 + 4,
+      h: Math.random() * 6 + 3,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vx: (Math.random() - 0.5) * 3,
+      vy: Math.random() * 4 + 2,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.2,
+      opacity: 1,
+    });
+  }
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let alive = false;
+    pieces.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.05;
+      p.rot += p.vr;
+      if (frame > 120) p.opacity = Math.max(0, p.opacity - 0.01);
+      if (p.opacity <= 0) return;
+      alive = true;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = p.opacity;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    frame++;
+    if (alive && frame < 300) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  requestAnimationFrame(draw);
+}
+
+// ==================== PRESENTER VIEW ====================
+let presenterTimerInterval = null;
+let presenterHandsData = {};
+
+function renderPresenter(state) {
+  if (state.mode === 'warmup') {
+    document.getElementById('ps-phase').textContent = 'Warm-up';
+    document.getElementById('ps-subs').textContent = '';
+    document.getElementById('ps-timer').textContent = '';
+    return;
+  }
+  document.querySelector('.presenter-grid').classList.remove('hidden');
+  const phase = state.phase;
+  const round = state.round || 0;
+  const total = state.total_rounds || 0;
+
+  const phaseEl = document.getElementById('ps-phase');
+  const subsEl = document.getElementById('ps-subs');
+  const timerEl = document.getElementById('ps-timer');
+
+  if (phase === 'lobby') {
+    phaseEl.textContent = state.teams_total > 0 ? `Lobby \u2014 ${state.teams_total} team${state.teams_total!==1?'s':''} joined` : 'Waiting for teams';
+    subsEl.textContent = '';
+    timerEl.textContent = '';
+    stopPresenterTimer();
+  } else if (phase === 'playing') {
+    phaseEl.textContent = `Round ${round} of ${total}`;
+    subsEl.textContent = `${state.teams_submitted}/${state.teams_total} submitted`;
+    if (state.round_start_time && state.round_duration && !presenterTimerInterval) {
+      startPresenterTimer(state.round_start_time, state.round_duration);
+    }
+  } else if (phase === 'reveal' || phase === 'shock') {
+    phaseEl.textContent = `Round ${round} of ${total} \u2014 ${phase === 'shock' ? 'Market Shock' : 'Results'}`;
+    subsEl.textContent = '';
+    timerEl.textContent = '';
+    stopPresenterTimer();
+  } else if (phase === 'finished') {
+    phaseEl.textContent = `Game Over \u2014 ${total} rounds complete`;
+    subsEl.textContent = '';
+    timerEl.textContent = '';
+    stopPresenterTimer();
+  }
+
+  if (state.shock_active && state.shock_headline) {
+    document.getElementById('ps-shock').classList.remove('hidden');
+    document.getElementById('ps-shock-headline').textContent = state.shock_headline;
+    document.getElementById('ps-shock-desc').textContent = state.shock_description;
+  } else if (!state.shock_active) {
+    document.getElementById('ps-shock').classList.add('hidden');
+  }
+
+  renderLeaderboard('ps-leaderboard', state.leaderboard);
+
+  if (state.teams_detail) {
+    presenterHandsData = {};
+    Object.entries(state.teams_detail).forEach(([tid, t]) => {
+      if (t.hand_raised) presenterHandsData[tid] = t.name;
+    });
+    renderPresenterHands();
+    updatePresenterCanvas(state.teams_detail);
+    const entries = Object.values(state.teams_detail);
+    const subCount = entries.filter(t => t.submitted).length;
+    const titleEl = document.getElementById('ps-teams-title');
+    if (phase === 'playing') {
+      titleEl.textContent = `Teams \u2014 ${subCount}/${entries.length} submitted`;
+    } else {
+      titleEl.textContent = `Teams (${entries.length})`;
+    }
+    document.getElementById('ps-team-list').innerHTML = entries.map(t => {
+      const seg = t.segment ? (config.segments[t.segment]?.name || t.segment) : '';
+      const statusText = t.submitted
+        ? '\u2705 ' + (seg || 'Submitted')
+        : (phase === 'playing' ? '\u23F3 Working...' : '');
+      return `<div class="admin-team-row">
+        <span class="atr-status${t.submitted ? ' done' : ''}"></span>
+        <span class="atr-name">${esc(t.name)}${t.hand_raised ? ' \u270B' : ''}</span>
+        <span class="atr-tag${t.submitted ? ' done' : ''}">${statusText}</span>
+        <span class="lb-score" style="min-width:60px;text-align:right;">$${(t.score||0).toLocaleString()}</span>
+      </div>`;
+    }).join('');
+  }
+
+  if (state.round_analyses && state.round_analyses.length > 0) {
+    onPresenterAnalysis(state.round_analyses[state.round_analyses.length - 1]);
+  }
+
+  if (state.teams_detail) renderPresenterFeedback(Object.values(state.teams_detail));
+}
+
+function renderPresenterFeedback(teams) {
+  const container = document.getElementById('ps-feedback');
+  const content = document.getElementById('ps-feedback-content');
+  if (!container || !content) return;
+  const withFb = teams.filter(t => t.feedback);
+  if (withFb.length === 0) { container.classList.add('hidden'); return; }
+  container.classList.remove('hidden');
+
+  const avg = (key) => {
+    const vals = withFb.map(t => t.feedback[key]).filter(v => typeof v === 'number');
+    return vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1) : '-';
+  };
+  const hardestCounts = {};
+  const hardestLabels = {deciding_invest:'Deciding where to invest', choosing_segment:'Choosing a segment', budget:'Staying within budget', team_agreement:'Agreeing as a team'};
+  withFb.forEach(t => { if(t.feedback.hardest) hardestCounts[t.feedback.hardest] = (hardestCounts[t.feedback.hardest]||0)+1; });
+  const topHardest = Object.entries(hardestCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${hardestLabels[k]||k} (${v})`).join(', ');
+
+  const comments = withFb.filter(t => t.feedback.comment).map(t => ({name: t.name, comment: t.feedback.comment}));
+
+  const makeBar = (label, val) => {
+    const pct = (parseFloat(val) / 5 * 100).toFixed(0);
+    return `<div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:600;margin-bottom:3px;"><span>${label}</span><span>${val}/5</span></div>
+      <div style="height:8px;background:#e8e8e8;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:#2563eb;border-radius:4px;transition:width 0.3s;"></div></div>
+    </div>`;
+  };
+
+  let html = `<div style="font-size:0.78rem;color:#555;margin-bottom:12px;">${withFb.length} of ${teams.length} teams responded</div>`;
+  html += `<div style="max-width:400px;">`;
+  html += makeBar('Strategy Confidence', avg('strategy_confidence'));
+  html += makeBar('Segment Confidence', avg('segment_confidence'));
+  html += makeBar('Team Agreement', avg('agreement'));
+  html += `</div>`;
+  if (topHardest) html += `<div style="font-size:0.82rem;margin:12px 0 6px;"><span style="font-weight:600;">What was hardest:</span> ${topHardest}</div>`;
+  if (comments.length > 0) {
+    html += `<div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#444;font-weight:600;margin:14px 0 6px;">Team Questions & Comments</div>`;
+    comments.forEach(c => {
+      html += `<div style="font-size:0.82rem;margin-bottom:6px;padding:8px 10px;background:#fafaf8;border-left:3px solid #2563eb;border-radius:0 6px 6px 0;"><strong>${esc(c.name)}:</strong> ${esc(c.comment)}</div>`;
+    });
+  }
+  content.innerHTML = html;
+}
+
+function renderPresenterHands() {
+  const el = document.getElementById('ps-hands');
+  const hands = Object.entries(presenterHandsData);
+  if (hands.length === 0) { el.innerHTML = ''; return; }
+  el.innerHTML = hands.map(([tid, name]) =>
+    `<div class="hand-alert"><span class="hand-icon">\u270B</span>${esc(name)} needs help</div>`
+  ).join('');
+}
+
+function updatePresenterCanvas(teamsDetail) {
+  const ctx = document.getElementById('ps-canvas-chart');
+  const labels = config.activities.map(a => a.name);
+  const datasets = Object.values(teamsDetail).filter(t => t.allocation).map((t, i) => ({
+    label: segLabel(t.name, t.segment),
+    data: config.activities.map(a => (t.allocation || {})[a.id] || 0),
+    borderColor: TEAM_COLORS[i % TEAM_COLORS.length],
+    borderWidth: 2, pointRadius: 4, fill: false, tension: 0.1
+  }));
+  if (presenterChart) presenterChart.destroy();
+  presenterChart = new Chart(ctx, { type:'line', data:{labels, datasets}, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{min:0,max:5,ticks:{stepSize:1,color:'#666'},grid:{color:'#e0e0dc'}}, x:{ticks:{color:'#666',font:{size:11,family:"'IBM Plex Mono',monospace"}},grid:{color:'#e0e0dc'}} }, plugins:{legend:{labels:{color:'#1a1a1a',font:{size:12,family:"'IBM Plex Mono',monospace"}}}} } });
+}
+
+function onPresenterReveal(data) {
+  if (!data.canvases || !data.canvases.length) return;
+  const ctx = document.getElementById('ps-canvas-chart');
+  const labels = config.activities.map(a => a.name);
+  const datasets = data.canvases.map((team, i) => ({
+    label: segLabel(team.name, team.segment),
+    data: config.activities.map(a => (team.allocation || {})[a.id] || 0),
+    borderColor: TEAM_COLORS[i % TEAM_COLORS.length],
+    borderWidth: 2, pointRadius: 4, fill: false, tension: 0.1
+  }));
+  if (presenterChart) presenterChart.destroy();
+  presenterChart = new Chart(ctx, { type:'line', data:{labels, datasets}, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{min:0,max:5,ticks:{stepSize:1,color:'#666'},grid:{color:'#e0e0dc'}}, x:{ticks:{color:'#666',font:{size:11,family:"'IBM Plex Mono',monospace"}},grid:{color:'#e0e0dc'}} }, plugins:{legend:{labels:{color:'#1a1a1a',font:{size:12,family:"'IBM Plex Mono',monospace"}}}} } });
+}
+
+let psRevenueChart = null, psSegmentChart = null;
+function onPresenterAnalysis(data) {
+  const container = document.getElementById('ps-analysis');
+  const content = document.getElementById('ps-analysis-content');
+  container.classList.remove('hidden');
+  document.getElementById('ps-analysis-title').textContent = `Round ${data.round} Analysis`;
+  const a = data.analysis;
+
+  // Revenue bar chart from round_results
+  if (currentState && currentState.round_results) {
+    const rr = currentState.round_results.find(r => r.round === data.round);
+    if (rr && rr.results) {
+      const entries = Object.entries(rr.results)
+        .map(([tid, r]) => ({ name: currentState.teams_detail?.[tid]?.name || tid, revenue: r.revenue || 0, segment: r.segment }))
+        .sort((a, b) => b.revenue - a.revenue);
+      const ctx = document.getElementById('ps-revenue-chart');
+      if (psRevenueChart) psRevenueChart.destroy();
+      psRevenueChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: entries.map(e => e.name),
+          datasets: [{
+            data: entries.map(e => e.revenue),
+            backgroundColor: entries.map((_, i) => TEAM_COLORS[i % TEAM_COLORS.length]),
+            borderWidth: 0, borderRadius: 3
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+          scales: { x: { ticks: { callback: v => '$' + v.toLocaleString(), color: '#444' }, grid: { color: '#e0e0dc' } }, y: { ticks: { color: '#1a1a1a', font: { size: 11 } }, grid: { display: false } } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => '$' + ctx.parsed.x.toLocaleString() } } }
+        }
+      });
+    }
+  }
+
+  // Segment distribution doughnut chart
+  if (a.segment_distribution) {
+    const segEntries = Object.entries(a.segment_distribution);
+    const segColors = ['#d00', '#00d', '#080', '#d80', '#808'];
+    const ctx = document.getElementById('ps-segment-chart');
+    if (psSegmentChart) psSegmentChart.destroy();
+    psSegmentChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: segEntries.map(([seg]) => config.segments[seg]?.name || seg),
+        datasets: [{
+          data: segEntries.map(([, names]) => names.length),
+          backgroundColor: segColors.slice(0, segEntries.length),
+          borderWidth: 2, borderColor: '#fafaf8'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, cutout: '50%',
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#1a1a1a', font: { size: 11 }, padding: 12 } },
+          tooltip: { callbacks: { label: ctx => { const names = segEntries[ctx.dataIndex][1]; return names.length > 0 ? names.join(', ') : 'Nobody'; } } }
+        }
+      }
+    });
+  }
+
+  let html = '';
+  if (a.insights && a.insights.length > 0) {
+    html += '<div class="analysis-section"><h4>Key Insights</h4><div class="insight-cards">';
+    a.insights.forEach((ins, idx) => {
+      const rot = ((idx % 3) - 1) * 0.8;
+      html += `<div class="insight-card" style="--rot:${rot}deg"><span class="insight-num">${idx + 1}</span><p>${esc(ins)}</p></div>`;
+    });
+    html += '</div></div>';
+  }
+  content.innerHTML = html;
+}
+
+function startPresenterTimer(startTime, duration) {
+  stopPresenterTimer();
+  const el = document.getElementById('ps-timer');
+  function tick() {
+    const remaining = Math.max(0, Math.ceil(duration - (Date.now()/1000 - startTime)));
+    const m = Math.floor(remaining/60), s = remaining%60;
+    el.textContent = `${m}:${String(s).padStart(2,'0')}`;
+    el.classList.toggle('expired', remaining <= 60);
+    if (remaining <= 0) { el.textContent = '0:00 \u2014 TIME'; stopPresenterTimer(); }
+  }
+  tick();
+  presenterTimerInterval = setInterval(tick, 1000);
+}
+function stopPresenterTimer() {
+  if (presenterTimerInterval) { clearInterval(presenterTimerInterval); presenterTimerInterval = null; }
+  const el = document.getElementById('ps-timer');
+  if (el) { el.textContent = ''; el.classList.remove('expired'); }
+}
+
+// ==================== HAND RAISE (team) ====================
+async function toggleHandRaise() {
+  if (!teamId) return;
+  const res = await fetch('/api/hand-raise', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({team_id: teamId})
+  });
+  const data = await res.json();
+  if (data.ok !== undefined) {
+    const btn = document.getElementById('hand-raise-btn');
+    const hint = document.getElementById('hand-raise-hint');
+    if (btn) {
+      btn.classList.toggle('raised', data.hand_raised);
+      btn.textContent = data.hand_raised ? '\u270B Help requested — we\'re on our way!' : '\u270B Request help from Alen & Tom';
+      if (hint) hint.style.display = data.hand_raised ? 'none' : '';
+    }
+  }
+}
+
+/* ── Feedback form ── */
+let feedbackSubmitted = false;
+function fbSelect(el) {
+  if (feedbackSubmitted) return;
+  el.parentElement.querySelectorAll('.fb-b').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function fbOptSelect(el) {
+  if (feedbackSubmitted) return;
+  el.parentElement.querySelectorAll('.fb-opt').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function resetFeedbackForm() {
+  feedbackSubmitted = false;
+  document.querySelectorAll('.fb-b.selected, .fb-opt.selected').forEach(e => e.classList.remove('selected'));
+  const cm = document.getElementById('fb-comment');
+  if (cm) cm.value = '';
+  const btn = document.getElementById('fb-submit-btn');
+  if (btn) { btn.disabled = false; btn.textContent = 'Submit Feedback'; }
+  const form = document.getElementById('tv-feedback-form');
+  if (form) { form.classList.remove('submitted', 'hidden'); }
+  document.getElementById('tv-waiting-done').classList.add('hidden');
+  document.getElementById('tv-waiting-msg').innerHTML = 'Strategy submitted. Waiting for other teams<span class="dot-pulse"></span>';
+}
+async function submitFeedback() {
+  if (!teamId || feedbackSubmitted) return;
+  const getValue = (id) => {
+    const sel = document.querySelector(`#${id} .fb-b.selected`);
+    return sel ? parseInt(sel.dataset.val) : null;
+  };
+  const hardestEl = document.querySelector('#fb-hardest .fb-opt.selected');
+  const comment = (document.getElementById('fb-comment')?.value || '').trim();
+  const strat = getValue('fb-strategy-confidence');
+  const hasAny = strat !== null || hardestEl || comment;
+  if (!hasAny) { document.getElementById('fb-submit-btn').textContent = 'Select at least one option'; setTimeout(() => { document.getElementById('fb-submit-btn').textContent = 'Submit Feedback'; }, 2000); return; }
+  const payload = {
+    team_id: teamId,
+    strategy_confidence: strat,
+    hardest: hardestEl ? hardestEl.dataset.val : '',
+    comment: comment
+  };
+  const res = await fetch('/api/feedback', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  if (res.ok) {
+    feedbackSubmitted = true;
+    document.getElementById('tv-feedback-form').classList.add('submitted');
+  }
+}
+
+// ==================== WARMUP ====================
+let warmupSubmitted = {};
+
+let hasShownIntroForGame = false;
+
+// Presenter-local quiz navigation (not server-driven)
+let pqActId = null;   // which activity we're navigating
+let pqIdx = 0;        // current question index
+let pqStage = 0;      // 0=question only, 1=submissions shown (freetext) or answer (yesno), 2=answer (freetext)
+
+function renderWarmupTeam(state) {
+  const wuView = document.getElementById('warmup-view');
+  const teamView = document.getElementById('team-view');
+  const introEl = document.getElementById('intro');
+  if (state.mode === 'warmup') {
+    wuView.classList.remove('hidden');
+    teamView.classList.add('hidden');
+    introEl.classList.add('hidden');
+    const act = state.warmup_activity;
+    const waiting = document.getElementById('wu-waiting');
+    const actEl = document.getElementById('wu-activity');
+    if (!act) {
+      waiting.classList.remove('hidden');
+      actEl.classList.add('hidden');
+      return;
+    }
+    waiting.classList.add('hidden');
+    actEl.classList.remove('hidden');
+    document.getElementById('wu-step').textContent = `Activity ${act.index + 1} of ${act.total}`;
+    document.getElementById('wu-title').innerHTML = `<span class="warmup-title-hl">${esc(act.title)}</span>`;
+    document.getElementById('wu-subtitle').textContent = act.subtitle;
+
+    const alreadyDone = state.your_warmup && state.your_warmup[act.id];
+    const card = document.getElementById('wu-card');
+    const content = document.getElementById('wu-content');
+    const submitBtn = document.getElementById('wu-submit-btn');
+    const doneMsg = document.getElementById('wu-done-msg');
+
+    if (alreadyDone) {
+      warmupSubmitted[act.id] = true;
+      card.classList.add('submitted');
+      submitBtn.classList.add('hidden');
+      if (act.type === 'quiz_yesno' || act.type === 'quiz_freetext') {
+        doneMsg.innerHTML = '\u2705 Answers submitted &mdash; the facilitator will reveal the results shortly.';
+      }
+      doneMsg.classList.remove('hidden');
+    } else {
+      card.classList.remove('submitted');
+      submitBtn.classList.remove('hidden');
+      doneMsg.classList.add('hidden');
+    }
+
+    if (!content.dataset.actId || content.dataset.actId !== act.id) {
+      content.dataset.actId = act.id;
+      if (act.type === 'dot_vote') {
+        content.innerHTML = `<div class="wu-dot-grid">${act.options.map((opt, i) =>
+          `<div class="wu-dot-opt" data-idx="${i}" onclick="wuToggleDot(this)"><span class="wu-dot-check"></span><span>${esc(opt)}</span></div>`
+        ).join('')}</div>`;
+      } else if (act.type === 'open_choice') {
+        content.innerHTML = `<div class="wu-choice-grid">${act.options.map((opt, i) =>
+          `<div class="wu-choice-opt" data-idx="${i}" onclick="wuSelectChoice(this)">${esc(opt)}</div>`
+        ).join('')}</div>
+        <div class="wu-custom-row">
+          <input type="text" id="wu-custom-text" placeholder="Or write your own..." maxlength="200" onkeydown="if(event.key==='Enter'){document.getElementById('wu-name-input').focus()}" onfocus="wuClearChoice()">
+        </div>
+        <div class="wu-custom-row" style="margin-top:8px;">
+          <input type="text" id="wu-name-input" placeholder="Your name (optional)" maxlength="40" onkeydown="if(event.key==='Enter'){submitWarmup()}" style="flex:0.5;">
+        </div>`;
+      } else if (act.type === 'quiz_yesno') {
+        content.innerHTML = `<div class="wu-quiz-questions">${act.questions.map((q, i) =>
+          `<div class="wu-quiz-q" data-qidx="${i}">
+            <div class="wu-quiz-statement">${esc(q.statement)}</div>
+            <div class="wu-quiz-options">
+              <button class="wu-quiz-btn" data-q="${i}" data-val="yes" onclick="wuQuizSelect(this)">Yes</button>
+              <button class="wu-quiz-btn" data-q="${i}" data-val="no" onclick="wuQuizSelect(this)">No</button>
+              <button class="wu-quiz-btn" data-q="${i}" data-val="unsure" onclick="wuQuizSelect(this)">Not Sure</button>
+            </div>
+          </div>`
+        ).join('')}</div>
+        <input type="text" class="wu-quiz-comment" id="wu-quiz-comment" placeholder="Any questions or comments? (optional)" maxlength="500">`;
+      } else if (act.type === 'quiz_freetext') {
+        content.innerHTML = `<div class="wu-quiz-questions">${act.questions.map((q, i) =>
+          `<div class="wu-quiz-q" data-qidx="${i}">
+            <div class="wu-quiz-company">${esc(q.company)}</div>
+            <div class="wu-quiz-prompt">${esc(q.prompt)}</div>
+            <textarea class="wu-quiz-textarea" data-qidx="${i}" placeholder="Your answer..." maxlength="300" rows="2"></textarea>
+          </div>`
+        ).join('')}</div>
+        <input type="text" class="wu-quiz-comment" id="wu-quiz-comment" placeholder="Any questions or comments? (optional)" maxlength="500">`;
+      }
+    }
+  } else {
+    // Mode is "game" — transition from warmup to game flow
+    wuView.classList.add('hidden');
+    if (teamId) {
+      teamView.classList.remove('hidden');
+    } else if (!hasShownIntroForGame) {
+      hasShownIntroForGame = true;
+      introEl.classList.remove('hidden');
+      introEl.querySelector('.intro')?.classList.remove('hidden');
+    }
+  }
+}
+
+function wuToggleDot(el) {
+  el.classList.toggle('selected');
+}
+
+function wuSelectChoice(el) {
+  el.parentElement.querySelectorAll('.wu-choice-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  const custom = document.getElementById('wu-custom-text');
+  if (custom) custom.value = '';
+}
+
+function wuClearChoice() {
+  document.querySelectorAll('.wu-choice-opt.selected').forEach(o => o.classList.remove('selected'));
+}
+
+function wuQuizSelect(btn) {
+  const qIdx = btn.dataset.q;
+  const val = btn.dataset.val;
+  const row = btn.closest('.wu-quiz-q');
+  row.querySelectorAll('.wu-quiz-btn').forEach(b => {
+    b.classList.remove('selected-yes', 'selected-no', 'selected-unsure');
+  });
+  btn.classList.add(`selected-${val}`);
+}
+
+async function submitWarmup() {
+  if (!anonId || !currentState?.warmup_activity) return;
+  const act = currentState.warmup_activity;
+  if (warmupSubmitted[act.id]) return;
+  let payload = { anon_id: anonId };
+  if (act.type === 'dot_vote') {
+    const selected = [...document.querySelectorAll('.wu-dot-opt.selected')].map(el => parseInt(el.dataset.idx));
+    if (selected.length === 0) return;
+    payload.selected = selected;
+  } else if (act.type === 'open_choice') {
+    const customText = (document.getElementById('wu-custom-text')?.value || '').trim();
+    const choiceEl = document.querySelector('.wu-choice-opt.selected');
+    const nameVal = (document.getElementById('wu-name-input')?.value || '').trim();
+    if (customText) { payload.custom = customText; }
+    else if (choiceEl) { payload.choice = parseInt(choiceEl.dataset.idx); }
+    else return;
+    if (nameVal) payload.name = nameVal;
+  } else if (act.type === 'quiz_yesno') {
+    const answers = {};
+    let anyAnswered = false;
+    document.querySelectorAll('.wu-quiz-q').forEach(row => {
+      const idx = row.dataset.qidx;
+      const sel = row.querySelector('.wu-quiz-btn[class*="selected-"]');
+      if (sel) { answers[idx] = sel.dataset.val; anyAnswered = true; }
+    });
+    if (!anyAnswered) return;
+    payload.answers = answers;
+    const comment = (document.getElementById('wu-quiz-comment')?.value || '').trim();
+    if (comment) payload.comment = comment;
+  } else if (act.type === 'quiz_freetext') {
+    const answers = {};
+    let anyAnswered = false;
+    document.querySelectorAll('.wu-quiz-textarea').forEach(ta => {
+      const idx = ta.dataset.qidx;
+      const val = ta.value.trim();
+      if (val) { answers[idx] = val; anyAnswered = true; }
+    });
+    if (!anyAnswered) return;
+    payload.answers = answers;
+    const comment = (document.getElementById('wu-quiz-comment')?.value || '').trim();
+    if (comment) payload.comment = comment;
+  }
+  const res = await fetch('/api/warmup-respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  if (res.ok) {
+    warmupSubmitted[act.id] = true;
+    document.getElementById('wu-card').classList.add('submitted');
+    document.getElementById('wu-submit-btn').classList.add('hidden');
+    const doneMsg = document.getElementById('wu-done-msg');
+    if (act.type === 'quiz_yesno' || act.type === 'quiz_freetext') {
+      doneMsg.innerHTML = '\u2705 Answers submitted &mdash; the facilitator will reveal the results shortly.';
+    } else {
+      doneMsg.innerHTML = '\u2705 Response recorded';
+    }
+    doneMsg.classList.remove('hidden');
+  }
+}
+
+function renderAdminProgress(state) {
+  const el = document.getElementById('admin-progress');
+  if (!el) return;
+  const wuActs = config?.warmup_activities || [];
+  const totalRounds = state.total_rounds || 3;
+  const steps = [];
+
+  // Warmup activity steps
+  for (let i = 0; i < wuActs.length; i++) {
+    const a = wuActs[i];
+    const shortName = a.type === 'dot_vote' ? 'Touchpoints' :
+                      a.type === 'open_choice' ? 'Aspirations' :
+                      a.type === 'quiz_yesno' ? 'Pop Quiz 1' :
+                      a.type === 'quiz_freetext' ? 'Pop Quiz 2' : `Activity ${i+1}`;
+    let status = 'upcoming';
+    if (state.mode === 'game') {
+      status = 'done';
+    } else if (state.mode === 'warmup') {
+      const wIdx = state.warmup_activity ? state.warmup_activity.index : -1;
+      if (i < wIdx) status = 'done';
+      else if (i === wIdx) status = 'active';
+      else if (state.warmup_activity && i < wIdx) status = 'done';
+    }
+    steps.push({ label: shortName, status });
+  }
+
+  // Game round steps
+  const gamePhases = ['Lobby'];
+  for (let r = 1; r <= totalRounds; r++) gamePhases.push(`Round ${r}`);
+
+  for (let i = 0; i < gamePhases.length; i++) {
+    let status = 'upcoming';
+    if (state.mode === 'game') {
+      const round = state.round || 0;
+      const phase = state.phase;
+      if (i === 0) {
+        status = phase === 'lobby' ? 'active' : 'done';
+      } else {
+        const r = i;
+        if (r < round) status = 'done';
+        else if (r === round) status = (phase === 'playing' || phase === 'reveal' || phase === 'shock') ? 'active' : (phase === 'finished' ? 'done' : 'upcoming');
+        else if (phase === 'finished') status = 'done';
+      }
+    }
+    steps.push({ label: gamePhases[i], status, isGame: true });
+  }
+
+  el.innerHTML = steps.map(s =>
+    `<div class="ap-step ${s.status}">${s.status === 'done' ? '\u2713 ' : ''}${esc(s.label)}</div>`
+  ).join('');
+}
+
+function renderWarmupAdmin(state) {
+  const panel = document.getElementById('admin-warmup-panel');
+  if (!panel) return;
+  const label = document.getElementById('admin-wu-label');
+  const subs = document.getElementById('admin-wu-subs');
+  const btnNext = document.getElementById('awu-next');
+  const btnGame = document.getElementById('awu-game');
+  const respDiv = document.getElementById('admin-wu-responses');
+
+  if (state.mode !== 'warmup') {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+
+  const act = state.warmup_activity;
+  btnNext.classList.add('hidden');
+  btnGame.classList.add('hidden');
+
+  const pCount = state.warmup_participants || 0;
+  if (!act) {
+    label.textContent = `Warm-up ready \u2014 ${pCount} participant${pCount !== 1 ? 's' : ''} connected`;
+    subs.textContent = '';
+    btnNext.classList.remove('hidden');
+    btnNext.textContent = 'Start Warm-up';
+    respDiv.innerHTML = '';
+    return;
+  }
+
+  const actId = act.id;
+  const responses = state.warmup_responses?.[actId] || {};
+  const respCount = Object.keys(responses).length;
+  label.textContent = `Activity ${act.index + 1}/${act.total}: ${act.title}`;
+  subs.textContent = `${respCount} of ${pCount} responded`;
+
+  if (act.index + 1 < act.total) {
+    btnNext.classList.remove('hidden');
+    btnNext.textContent = `Next Activity (${act.index + 2}/${act.total})`;
+  }
+  btnGame.classList.remove('hidden');
+
+  if (act.type === 'quiz_yesno' || act.type === 'quiz_freetext') {
+    let html = `<div style="margin-top:8px;font-size:0.82rem;">`;
+    html += `<strong>Quiz:</strong> ${act.questions.length} questions &mdash; reveal answers from the presenter view.`;
+    const comments = Object.values(responses).filter(r => r.comment).map(r => r.comment);
+    if (comments.length > 0) {
+      html += `<div style="margin-top:10px;"><strong>Comments/Questions (${comments.length}):</strong>`;
+      comments.forEach(c => { html += `<div class="wu-quiz-comment-item">${esc(c)}</div>`; });
+      html += `</div>`;
+    }
+    html += `</div>`;
+    respDiv.innerHTML = html;
+  } else {
+    respDiv.innerHTML = '';
+  }
+}
+
+function renderWarmupPresenter(state) {
+  const container = document.getElementById('ps-warmup');
+  const gameGrid = document.querySelector('.presenter-grid');
+  if (state.mode !== 'warmup') {
+    container.classList.add('hidden');
+    if (gameGrid) gameGrid.classList.remove('hidden');
+    return;
+  }
+  if (gameGrid) gameGrid.classList.add('hidden');
+  const act = state.warmup_activity;
+  const pCount = state.warmup_participants || 0;
+  if (!act) {
+    container.classList.remove('hidden');
+    document.getElementById('ps-wu-title').innerHTML = 'Warm-up';
+    document.getElementById('ps-wu-subs').textContent = `Waiting for facilitator to start \u2014 ${pCount} participant${pCount !== 1 ? 's' : ''} connected`;
+    document.getElementById('ps-wu-results').innerHTML = '';
+    return;
+  }
+
+  container.classList.remove('hidden');
+  document.getElementById('ps-wu-title').innerHTML = `<span class="warmup-title-hl">${esc(act.title)}</span>`;
+
+  const responses = state.warmup_responses?.[act.id] || {};
+  const respCount = Object.keys(responses).length;
+  document.getElementById('ps-wu-subs').textContent = `${respCount} of ${pCount} responded`;
+
+  const resultsEl = document.getElementById('ps-wu-results');
+
+  if (act.type === 'dot_vote') {
+    const counts = act.options.map(() => 0);
+    Object.values(responses).forEach(r => { (r.selected || []).forEach(i => { if (counts[i] !== undefined) counts[i]++; }); });
+    const maxCount = Math.max(...counts, 1);
+    resultsEl.innerHTML = `<div class="wu-result-card">${act.options.map((opt, i) => {
+      const pct = Math.round((counts[i] / Math.max(pCount, 1)) * 100);
+      return `<div class="wu-dot-result-row">
+        <span class="wu-dot-label">${esc(opt)}</span>
+        <div class="wu-dot-bar-wrap"><div class="wu-dot-bar" style="width:${pct}%;background:${pct > 0 ? '' : 'transparent'}">${counts[i] > 0 ? counts[i] : ''}</div></div>
+        <span class="wu-dot-count">${counts[i]}</span>
+      </div>`;
+    }).join('')}</div>`;
+  } else if (act.type === 'open_choice') {
+    if (respCount > 0) {
+      const vals = Object.values(responses);
+      // Pre-canned: count by option text, sorted by popularity
+      const preCanned = {};
+      const customEntries = [];
+      vals.forEach(r => {
+        if (r.is_custom) {
+          customEntries.push(r);
+        } else {
+          preCanned[r.text] = (preCanned[r.text] || 0) + 1;
+        }
+      });
+      const ranked = Object.entries(preCanned).sort((a, b) => b[1] - a[1]);
+      let html = '<div class="wu-result-card">';
+      if (ranked.length > 0) {
+        html += ranked.map(([text, count]) => {
+          const pct = Math.round((count / Math.max(respCount, 1)) * 100);
+          return `<div class="wu-dot-result-row">
+            <span class="wu-dot-label">${esc(text)}</span>
+            <div class="wu-dot-bar-wrap"><div class="wu-dot-bar" style="width:${pct}%;background:${pct > 0 ? '' : 'transparent'}">${count > 0 ? count : ''}</div></div>
+            <span class="wu-dot-count">${count}</span>
+          </div>`;
+        }).join('');
+      }
+      if (customEntries.length > 0) {
+        if (ranked.length > 0) html += '<div style="border-top:2px solid #e0dcd6;margin:16px 0 12px;"></div>';
+        html += `<div class="wu-sticky-grid">${customEntries.map(r =>
+          `<div class="wu-sticky">${esc(r.text || '')}${r.name ? `<div class="wu-sticky-name">${esc(r.name)}</div>` : ''}</div>`
+        ).join('')}</div>`;
+      }
+      html += '</div>';
+      resultsEl.innerHTML = html;
+    } else {
+      resultsEl.innerHTML = '';
+    }
+  } else if (act.type === 'quiz_yesno' || act.type === 'quiz_freetext') {
+    const answers = state.warmup_answers || [];
+    const totalQ = act.questions.length;
+
+    // Reset navigation when activity changes
+    if (pqActId !== act.id) { pqActId = act.id; pqIdx = 0; pqStage = 0; }
+
+    if (respCount === 0) {
+      resultsEl.innerHTML = `<div class="wu-quiz-pending">Waiting for participants to submit their answers...</div>`;
+      return;
+    }
+
+    const qi = pqIdx;
+    const q = act.questions[qi];
+    const ans = answers[qi];
+    if (!q || !ans) return;
+
+    // Both types: stage 0 = question only, stage 1 = submissions shown, stage 2 = answer revealed
+    const subsShown = pqStage >= 1;
+    const answerShown = pqStage >= 2;
+
+    let html = `<div class="pq-presenter">`;
+    html += `<div class="pq-progress">Question ${qi + 1} of ${totalQ}</div>`;
+
+    if (act.type === 'quiz_yesno') {
+      html += `<div class="pq-card"><div class="pq-statement">&ldquo;${esc(q.statement)}&rdquo;</div></div>`;
+      if (subsShown) {
+        const counts = { yes: 0, no: 0, unsure: 0 };
+        Object.values(responses).forEach(r => {
+          const a = r.answers?.[String(qi)];
+          if (a && counts[a] !== undefined) counts[a]++;
+        });
+        const total = counts.yes + counts.no + counts.unsure;
+        const maxW = Math.max(total, 1);
+        html += `<div class="pq-answer-reveal"><div class="pq-answer-card"><div class="pq-stats">
+          <div class="pq-stat"><div class="pq-stat-fill yes" style="width:${Math.round(counts.yes/maxW*220)}px">${counts.yes}</div><span class="pq-stat-label">Yes</span></div>
+          <div class="pq-stat"><div class="pq-stat-fill no" style="width:${Math.round(counts.no/maxW*220)}px">${counts.no}</div><span class="pq-stat-label">No</span></div>
+          <div class="pq-stat"><div class="pq-stat-fill unsure" style="width:${Math.round(counts.unsure/maxW*220)}px">${counts.unsure}</div><span class="pq-stat-label">Not Sure</span></div>
+        </div></div></div>`;
+      }
+      if (answerShown) {
+        const isYes = ans.answer === true;
+        html += `<div class="pq-answer-reveal"><div class="pq-answer-card">
+          <div class="wu-quiz-verdict ${isYes ? 'verdict-yes' : 'verdict-no'}">${isYes ? '\u2705 Yes \u2014 this IS a trade-off' : '\u274c No \u2014 NOT a trade-off'}</div>
+          <div class="pq-explanation">${esc(ans.explanation)}</div>
+        </div></div>`;
+      }
+    } else {
+      html += `<div class="pq-card"><div class="pq-company">${esc(q.company)}</div>`;
+      html += `<div class="pq-prompt">${esc(q.prompt)}</div></div>`;
+      if (subsShown) {
+        const chips = [];
+        Object.values(responses).forEach(r => {
+          const a = r.answers?.[String(qi)];
+          if (a) chips.push(a);
+        });
+        if (chips.length > 0) {
+          html += `<div class="pq-answer-reveal"><div class="pq-answer-card"><div class="wu-quiz-answers-grid">${chips.map(c => `<div class="wu-quiz-answer-chip">${esc(c)}</div>`).join('')}</div></div></div>`;
+        } else {
+          html += `<div class="pq-answer-reveal"><div class="pq-answer-card" style="color:#888;font-size:1rem;">No answers submitted for this question.</div></div>`;
+        }
+      }
+      if (answerShown) {
+        html += `<div class="pq-answer-reveal"><div class="pq-answer-card"><div class="wu-quiz-official-answer"><strong>\u2705 Answer:</strong> ${esc(ans.answer)}</div></div></div>`;
+      }
+    }
+
+    html += `<div class="pq-nav">`;
+    if (pqStage === 0) {
+      html += `<button class="pq-btn pq-btn-reveal" onclick="pqAdvance()">Show Submissions</button>`;
+    } else if (pqStage === 1) {
+      html += `<button class="pq-btn pq-btn-reveal" onclick="pqAdvance()">Show Answer</button>`;
+    } else if (qi + 1 < totalQ) {
+      html += `<button class="pq-btn pq-btn-next" onclick="pqNext()">Next Question &rarr;</button>`;
+    } else {
+      html += `<span class="pq-done">\u2705 All ${totalQ} questions reviewed</span>`;
+    }
+    html += `</div>`;
+    html += `</div>`;
+    resultsEl.innerHTML = html;
+  }
+}
+
+async function adminWarmupNext() { await adminFetch('/api/admin/warmup-start'); }
+async function adminStartGame() { await adminFetch('/api/admin/start-game'); }
+
+function pqAdvance() { pqStage++; if (currentState) renderWarmupPresenter(currentState); }
+function pqNext() { pqIdx++; pqStage = 0; if (currentState) renderWarmupPresenter(currentState); }
+
+function startAdminPhaseTimer(startTime, duration) {
+  stopAdminPhaseTimer();
+  const el = document.getElementById('admin-phase-timer');
+  function tick() {
+    const remaining = Math.max(0, Math.ceil(duration - (Date.now()/1000 - startTime)));
+    const m = Math.floor(remaining/60), s = remaining%60;
+    el.textContent = `${m}:${String(s).padStart(2,'0')}`;
+    el.classList.toggle('expired', remaining <= 60);
+    if (remaining <= 0) { el.textContent = '0:00 \u2014 TIME'; stopAdminPhaseTimer(); }
+  }
+  tick();
+  adminTimerInterval = setInterval(tick, 1000);
+}
+function stopAdminPhaseTimer() {
+  if (adminTimerInterval) { clearInterval(adminTimerInterval); adminTimerInterval = null; }
+  const el = document.getElementById('admin-phase-timer');
+  if (el) { el.textContent = ''; el.classList.remove('expired'); }
+}
+
+const adminFetch = (url) => fetch(url, {method:'POST', credentials:'include'});
+async function adminSetTheme(theme) {
+  await fetch('/api/admin/theme', {method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify({theme})});
+}
+async function adminStartRound() { await adminFetch('/api/admin/start-round'); }
+async function adminEndRound() { await adminFetch('/api/admin/end-round'); }
+async function adminReveal() { await adminFetch('/api/admin/reveal'); }
+async function adminTriggerShock() { if(!confirm('Trigger EU AI Regulation market shock?')) return; await adminFetch('/api/admin/trigger-shock'); }
+async function adminSkipShock() { adminStartRound(); }
+async function adminSimulate() { await adminFetch('/api/admin/simulate'); }
+async function adminResetGame() { if(!confirm('Reset the game? Teams and scores will be cleared, but warm-up data is kept.')) return; await adminFetch('/api/admin/reset-game'); }
+async function adminResetWarmup() { if(!confirm('Reset warm-up? All warm-up responses will be cleared.')) return; await adminFetch('/api/admin/reset-warmup'); }
+async function adminReset() { if(!confirm('Reset EVERYTHING? All warm-up data and game progress will be lost.')) return; await adminFetch('/api/admin/reset'); location.reload(); }
+
+init();
+</script>
+</body>
+</html>
