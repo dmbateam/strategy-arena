@@ -14,15 +14,11 @@ You don't need to install anything. Everything runs from a web link.
 
 | Who | Link | What it's for |
 |-----|------|---------------|
-| 🖥️ **You (host)** | `https://strategy-arena.onrender.com/admin` | The control panel. Start rounds, reveal results, fire the market shock. |
-| 📊 **Share-screen view** | `https://strategy-arena.onrender.com/presenter` | A clean big-screen view to share on Zoom / the room projector. |
-| 🎮 **Players** | `https://strategy-arena.onrender.com` | Send this to your colleagues. They open it on a laptop or phone. |
+| 🖥️ **You (host)** | `https://strategy-arena-bj0k.onrender.com/admin` | The control panel. Start rounds, reveal results, fire the market shock. |
+| 📊 **Share-screen view** | `https://strategy-arena-bj0k.onrender.com/presenter` | A clean big-screen view to share on Zoom / the room projector. |
+| 🎮 **Players** | `https://strategy-arena-bj0k.onrender.com` | Send this to your colleagues. They open it on a laptop or phone. |
 
 **Admin password:** `arena-pinecone-2026`
-
-> The exact web address is confirmed once it's deployed — see "First-time setup"
-> below. If the address differs, just swap `strategy-arena.onrender.com` for the
-> real one in all three links.
 
 ---
 
