@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy Arena — Facilitator Guide</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --accent: #2563eb;
+    --bg: #fafaf8;
+    --panel: #ffffff;
+    --line: #e0e0dc;
+    --muted: #6b6b66;
+    --green: #16a34a;
+    --shade: #f0f0ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 56px 24px 96px; }
+  .kicker {
+    font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.28em;
+    color: var(--accent); font-weight: 700; margin-bottom: 14px;
+  }
+  h1 { font-size: 2.3rem; line-height: 1.1; margin: 0 0 18px; letter-spacing: -0.02em; }
+  .lead { font-size: 1.12rem; color: #33332f; margin: 0 0 8px; }
+  h2 {
+    font-size: 1.0rem; text-transform: uppercase; letter-spacing: 0.12em;
+    margin: 48px 0 16px; padding-bottom: 10px; border-bottom: 2px solid var(--line);
+  }
+  a { color: var(--accent); text-decoration: none; word-break: break-all; }
+  a:hover { text-decoration: underline; }
+  .links { display: grid; gap: 12px; margin: 4px 0; }
+  .link-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .link-card .role { font-weight: 700; font-size: 0.95rem; margin-bottom: 2px; }
+  .link-card .what { color: var(--muted); font-size: 0.88rem; margin-bottom: 8px; }
+  .link-card a { font-size: 0.95rem; font-weight: 600; }
+  .note {
+    background: #fff8e6; border: 1px solid #f0d98a; border-radius: 12px;
+    padding: 14px 18px; margin: 14px 0; font-size: 0.95rem;
+  }
+  .tip {
+    background: #eef4ff; border: 1px solid #c7d8fb; border-radius: 12px;
+    padding: 16px 18px; margin: 14px 0;
+  }
+  .tip strong { color: var(--accent); }
+  ol.steps { padding-left: 0; list-style: none; counter-reset: s; margin: 0; }
+  ol.steps > li {
+    counter-increment: s; position: relative; padding: 0 0 18px 46px; margin: 0;
+  }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: 0; top: -2px;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--ink); color: #fff; font-size: 0.85rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .time { color: var(--accent); font-weight: 700; font-size: 0.85rem; }
+  ul.plain { padding-left: 20px; }
+  ul.plain li { margin-bottom: 8px; }
+  .btns li strong { font-weight: 700; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0; }
+  footer { color: var(--muted); font-size: 0.9rem; margin-top: 28px; }
+  code {
+    background: var(--shade); border: 1px solid var(--line); border-radius: 6px;
+    padding: 1px 6px; font-size: 0.88em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">Facilitator Guide</div>
+  <h1>Strategy Arena</h1>
+  <p class="lead">A 60-minute team game for your workshop. Your colleagues split into teams, each running an AI design-tool company. Every round they invest points across strategic activities and pick a customer segment to chase — then the market decides who wins.</p>
+  <p class="lead">It's a hands-on way to feel strategic trade-offs, the Strategy Canvas, and ERRC. Nothing to install — everything runs from a web link.</p>
+
+  <h2>Your three links</h2>
+  <div class="links">
+    <div class="link-card">
+      <div class="role">🖥️ You (host) — control panel</div>
+      <div class="what">Start rounds, reveal results, fire the market shock.</div>
+      <a href="/admin">/admin</a>
+    </div>
+    <div class="link-card">
+      <div class="role">📊 Share-screen view</div>
+      <div class="what">A clean big-screen view to share on Zoom or the room projector.</div>
+      <a href="/presenter">/presenter</a>
+    </div>
+    <div class="link-card">
+      <div class="role">🎮 Players</div>
+      <div class="what">Send this to your colleagues. They open it on a laptop or phone.</div>
+      <a href="/">the main game link</a>
+    </div>
+  </div>
+  <div class="note">🔒 <strong>Admin password</strong> was sent to you privately by Tom — it's deliberately kept off this page so it stays out of public view.</div>
+
+  <h2>Before you start</h2>
+  <p>The app is always on — nothing to wake up. A minute before the session, open the admin and presenter links so you're ready, and share the player link with the room.</p>
+  <div class="tip">
+    <strong>Test it widely first.</strong> Don't let the workshop be the first time it runs live. Open it on a few different devices (laptop, phone, a colleague's machine), grab one or two colleagues, and play a full round end to end — join as teams, submit allocations, start and end a round, hit <strong>Reveal Canvases</strong>, fire the <strong>Market Shock</strong>. Then use <strong>Reset Game</strong> to start the real session clean.
+  </div>
+
+  <h2>How to run the session — about 60 min</h2>
+  <ol class="steps">
+    <li><strong>Open your two screens.</strong> The <strong>admin</strong> link (control panel) on your own screen, and the <strong>presenter</strong> link on the screen you share with the room.</li>
+    <li><strong>Get players in.</strong> Share the <strong>player</strong> link. Each team picks a name and joins — you'll see them appear in the admin lobby. One device per team is plenty.</li>
+    <li><span class="time">5 min</span> &nbsp;<strong>Warm-up.</strong> Use the warm-up activities in the admin panel to break the ice and surface what "trade-off" really means.</li>
+    <li><span class="time">15 min</span> &nbsp;<strong>Rounds 1–3.</strong> Click <strong>Start Round</strong>. Teams spend their 20 points across the seven activities and choose a segment. Click <strong>End Round</strong> to score it.</li>
+    <li><span class="time">5 min</span> &nbsp;<strong>Reveal.</strong> Click <strong>Reveal Canvases</strong> and talk through everyone's strategy on the shared screen — who diverged, who clustered, who won and why.</li>
+    <li><span class="time">15 min</span> &nbsp;<strong>Rounds 4–6.</strong> Teams adjust now that they've seen each other.</li>
+    <li><span class="time">2 min</span> &nbsp;<strong>Market Shock.</strong> Click <strong>Trigger Market Shock</strong> — an EU AI-regulation headline fires and privacy suddenly matters to everyone. Watch teams scramble.</li>
+    <li><span class="time">10 min</span> &nbsp;<strong>Rounds 7–8.</strong> Teams adapt to the new world.</li>
+    <li><span class="time">8 min</span> &nbsp;<strong>Debrief.</strong> Connect what happened to the frameworks: Strategy Canvas, ERRC (Eliminate–Reduce–Raise–Create), and focus vs. differentiation.</li>
+  </ol>
+
+  <h2>The buttons you'll use</h2>
+  <ul class="plain btns">
+    <li><strong>Start Round / End Round</strong> — opens and closes each round of investing.</li>
+    <li><strong>Reveal Canvases</strong> — overlays every team's strategy for discussion.</li>
+    <li><strong>Trigger Market Shock</strong> — fires the one-time regulation twist.</li>
+    <li><strong>Reset Game</strong> — wipes scores to run it again with a fresh group.</li>
+  </ul>
+
+  <h2>If something goes wrong</h2>
+  <ul class="plain">
+    <li><strong>A team got stuck:</strong> they can refresh their player link; their team is remembered.</li>
+    <li><strong>Want to start completely fresh:</strong> click <strong>Reset Game</strong> in the admin panel.</li>
+    <li><strong>Need help:</strong> ping Tom.</li>
+  </ul>
+
+  <hr>
+  <footer>Have fun with it — the messy middle, where teams realise they can't be good at everything, is exactly the point.</footer>
+
+</div>
+</body>
+</html>

@@ -423,6 +423,11 @@ async def presenter_page():
     return (TEMPLATES_DIR / "index.html").read_text()
 
 
+@app.get("/guide", response_class=HTMLResponse)
+async def guide_page():
+    return (TEMPLATES_DIR / "guide.html").read_text()
+
+
 # ---------------------------------------------------------------------------
 # REST API
 # ---------------------------------------------------------------------------
